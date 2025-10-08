@@ -1,6 +1,33 @@
 const { app, BrowserWindow } = require('electron')
 const path = require('path')
 
+if (process.env.NODE_ENV === 'development') {
+    try {
+        const fs = require('fs')
+        const electronReload = require('electron-reload')
+
+        const candidates = [
+            path.join(__dirname, '../../node_modules/electron/dist/Electron.app/Contents/MacOS/Electron'),
+            path.join(__dirname, '../../node_modules/.bin/electron')
+        ]
+
+        let electronExecPath = null
+        for (const c of candidates) {
+            if (fs.existsSync(c)) {
+                electronExecPath = c
+                break
+            }
+        }
+
+        const opts = { awaitWriteFinish: true }
+        if (electronExecPath) opts.electron = electronExecPath
+
+        electronReload(path.join(__dirname, '..'), opts)
+    } catch (err) {
+        console.warn('electron-reload failed to load:', err)
+    }
+}
+
 function createWindow() {
     const win = new BrowserWindow({
         width: 900,

@@ -12,8 +12,8 @@ export default function App() {
 
     return (
         <div style={{ padding: 20 }}>
-            <h1>Test application </h1>
-            <p>This is a starter app. Edit <code>src/renderer/src/App.jsx</code>.</p>
+            <h1>Test App</h1>
+            <p>scaler app project</p>
         </div>
     )
 }
