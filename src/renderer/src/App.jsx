@@ -1,4 +1,11 @@
 import React from 'react'
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import IntroScreen from "./pages/introScreen";
+import Login from "./pages/login";
+import CustomerScreen from "./pages/CustomerScreen";
+import Station1 from "./pages/Station1";
+import Station2 from "./pages/Station2";
+import Header from "./components/Header";
 
 export default function App() {
     const handleClick = async () => {
@@ -11,9 +18,14 @@ export default function App() {
     }
 
     return (
-        <div style={{ padding: 20 }}>
-            <h1>Test App</h1>
-            <p>scaler app project</p>
-        </div>
+        <BrowserRouter>
+            <Routes>
+                <Route path="/" element={<IntroScreen />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/customer" element={<CustomerScreen />} />
+                <Route path="/station1" element={<Station1 />} />
+                <Route path="/station2" element={<Station2 />} />
+            </Routes>
+        </BrowserRouter>
     )
 }
