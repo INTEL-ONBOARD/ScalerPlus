@@ -28,17 +28,17 @@ export default function CustomerScreen() {
   };
 
   return (
-    <div className="flex flex-col w-full h-screen bg-white">
+    <div className="flex flex-col w-full h-screen bg-white overflow-hidden">
       <ExitHeader />
       <div className="flex flex-col items-center justify-center flex-1 relative">
-        <div className="grid grid-rows-[100px_1fr] px-12 pb-12 w-full h-full">
+        <div className="flex flex-col px-12 pb-12 w-full flex-1 overflow-hidden">
 
           <div className="flex items-center justify-between border-b border-gray-300">
             <div>
-              <h1 className="text-3xl font-extrabold text-center text-black ">
+              <h1 className="text-5xl font-extrabold text-center text-black ">
                 සීමා සහිත මොරවක්කෝරළේ තේ නිපදවන්නන්ගේ සමූපකාර සමිතිය
               </h1>
-              <p className="text-green-600 font-bold text-xl mt-1">සමූපකාර තේ කම්හල</p>
+              <p className="text-green-600 font-bold text-2xl m-1">සමූපකාර තේ කම්හල</p>
             </div>
 
             <div className="text-right">
@@ -48,98 +48,98 @@ export default function CustomerScreen() {
           </div>
 
 
-          <div className="grid grid-cols-[450px_1fr] h-full">
+          <div className="grid grid-cols-[500px_1fr] flex-1 overflow-y-auto">
 
             <div className="grid grid-rows-3 border-r border-gray-300">
 
-              <div className="flex items-center justify-around border-b border-gray-300">
-                <Circle size={90} className="text-green-500 ml-3" />
+              <div className="flex items-center justify-around border-b border-gray-300 py-5">
+                <Circle size={100} className="text-green-500 ml-3" />
                 <div className="flex flex-col items-center justify-center">
-                  <p className="text-8xl font-bold text-black">10.0</p>
-                  <p className="text-gray-500 text-xl font-bold mt-2">සම්පූර්ණ බර(KG)</p>
+                  <p className="text-9xl font-bold text-black">10.0</p>
+                  <p className="text-gray-500 text-2xl font-bold mt-2">සම්පූර්ණ බර(KG)</p>
                 </div>
               </div>
 
               <div className="flex items-center justify-around border-b border-gray-300">
-                <img src={successTick} alt="Accepted" className="w-20 h-20" />
+                <img src={successTick} alt="Accepted" className="w-24 h-24" />
                 <div className="flex flex-col items-center justify-center">
-                  <p className="text-8xl font-bold text-blue-600">0</p>
-                  <p className="text-gray-500 text-xl font-bold mt-2">පිළිගත් බර(KG)</p>
+                  <p className="text-9xl font-bold text-blue-600">0</p>
+                  <p className="text-gray-500 text-2xl font-bold mt-2">පිළිගත් බර(KG)</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 h-full">
                 <div className="flex flex-col items-center justify-center border-r border-gray-300">
                   <div className="flex flex-raw items-center justify-center gap-1">
-                    <img src={bagIcon} alt="Bags" className="w-12 h-12" />
-                    <p className="text-6xl font-bold text-black">0</p>
+                    <img src={bagIcon} alt="Bags" className="w-14 h-14" />
+                    <p className="text-7xl font-bold text-black">0</p>
                   </div>
-                  <p className="text-gray-500 text-xl font-bold mt-2">ගෝනි ගණන</p>
+                  <p className="text-gray-500 text-2xl font-bold mt-2">ගෝනි ගණන</p>
                 </div>
 
                 <div className="flex flex-col items-center justify-center">
                   <div className="flex flex-raw items-center justify-center gap-1">
-                    <img src={boxIcon} alt="Boxes" className="w-12 h-12" />
-                    <p className="text-6xl font-bold text-black">0</p>
+                    <img src={boxIcon} alt="Boxes" className="w-14 h-14" />
+                    <p className="text-7xl font-bold text-black">0</p>
                   </div>
-                  <p className="text-gray-500 text-xl font-bold mt-2">පෙට්ටි ගණන</p>
+                  <p className="text-gray-500 text-2xl font-bold mt-2">පෙට්ටි ගණන</p>
                 </div>
               </div>
             </div>
 
 
-            <div className="grid grid-rows-[280px_1fr] h-full">
+            <div className="grid grid-rows-[300px_1fr] h-full">
 
-              <div className="grid grid-cols-[280px_1fr] border-b border-gray-300">
+              <div className="grid grid-cols-[300px_1fr] border-b border-gray-300">
                 <div className="flex items-center justify-center border-r border-gray-300">
-                  <img src={logo} alt="Tea Coop Logo" className="w-40 h-40 rounded-xl" />
+                  <img src={logo} alt="Tea Coop Logo" className="w-48 h-48 rounded-xl" />
                 </div>
 
                 <div className="grid grid-rows-2">
                   <div className="flex items-center justify-start gap-5 border-b border-gray-300">
-                    <img src={memberIcon} alt="Member" className="w-16 h-16 ml-5" />
+                    <img src={memberIcon} alt="Member" className="w-20 h-20 ml-5" />
                     <div className="flex flex-col items-start">
-                      <p className="text-xl font-bold text-black">-</p>
-                      <p className="text-xl font-bold text-blue-600">-</p>
+                      <p className="text-2xl font-bold text-black">-</p>
+                      <p className="text-2xl font-bold text-blue-600">-</p>
                     </div>
                   </div>
                   <div className="flex items-center justify-start gap-5">
-                    <img src={routeIcon} alt="Route" className="w-16 h-16 ml-5" />
-                    <p className="text-xl font-bold text-blue-600">-</p>
+                    <img src={routeIcon} alt="Route" className="w-20 h-20 ml-5" />
+                    <p className="text-2xl font-bold text-blue-600">-</p>
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center justify-center">
-                <div className="grid grid-cols-3 gap-x-10 gap-y-5">
-                  <div className="border rounded-lg py-3 px-14 flex flex-col items-center justify-center">
-                    <p className="text-5xl font-bold text-black">0</p>
-                    <p className="text-gray-500 text-xl font-bold mt-2">වතුරට(KG)</p>
+                <div className="grid grid-cols-3 gap-x-5 gap-y-3 ml-2">
+                  <div className="border rounded-lg py-3 px-12 flex flex-col items-center justify-center">
+                    <p className="text-6xl font-bold text-black">0</p>
+                    <p className="text-gray-500 text-2xl font-bold mt-2">වතුරට(KG)</p>
                   </div>
 
-                  <div className="border rounded-lg py-3 px-14 flex flex-col items-center justify-center">
-                    <p className="text-5xl font-bold text-black">0</p>
-                    <p className="text-gray-500 text-xl font-bold mt-2">ප්‍රතික්ෂේපිත(KG)</p>
+                  <div className="border rounded-lg py-3 px-12 flex flex-col items-center justify-center">
+                    <p className="text-6xl font-bold text-black">0</p>
+                    <p className="text-gray-500 text-2xl font-bold mt-2">ප්‍රතික්ෂේපිත(KG)</p>
                   </div>
 
-                  <div className="border rounded-lg py-3 px-14 flex flex-col items-center justify-center">
-                    <p className="text-5xl font-bold text-black">0</p>
-                    <p className="text-gray-500 text-xl font-bold mt-2">මුළු පෙට්ටි බර(KG)</p>
+                  <div className="border rounded-lg py-3 px-12 flex flex-col items-center justify-center">
+                    <p className="text-6xl font-bold text-black">0</p>
+                    <p className="text-gray-500 text-2xl font-bold mt-2">මුළු පෙට්ටි බර(KG)</p>
                   </div>
 
-                  <div className="border rounded-lg py-3 px-14 flex flex-col items-center justify-center">
-                    <p className="text-5xl font-bold text-black">0</p>
-                    <p className="text-gray-500 text-xl font-bold mt-2">තැම්බුණු(KG)</p>
+                  <div className="border rounded-lg py-3 px-12 flex flex-col items-center justify-center">
+                    <p className="text-6xl font-bold text-black">0</p>
+                    <p className="text-gray-500 text-2xl font-bold mt-2">තැම්බුණු(KG)</p>
                   </div>
 
-                  <div className="border rounded-lg py-3 px-14 flex flex-col items-center justify-center">
-                    <p className="text-5xl font-bold text-black">0</p>
-                    <p className="text-gray-500 text-xl font-bold mt-2">මෝරපුවට(KG)</p>
+                  <div className="border rounded-lg py-3 px-12 flex flex-col items-center justify-center">
+                    <p className="text-6xl font-bold text-black">0</p>
+                    <p className="text-gray-500 text-2xl font-bold mt-2">මෝරපුවට(KG)</p>
                   </div>
 
-                  <div className="border rounded-lg py-3 px-14 flex flex-col items-center justify-center">
-                    <p className="text-5xl font-bold text-black">0</p>
-                    <p className="text-gray-500 text-xl font-bold mt-2">මුළු ගෝනි බර(KG)</p>
+                  <div className="border rounded-lg py-3 px-12 flex flex-col items-center justify-center">
+                    <p className="text-6xl font-bold text-black">0</p>
+                    <p className="text-gray-500 text-2xl font-bold mt-2">මුළු ගෝනි බර(KG)</p>
                   </div>
                 </div>
               </div>

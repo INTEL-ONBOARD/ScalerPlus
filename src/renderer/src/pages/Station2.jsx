@@ -12,6 +12,13 @@ export default function Station2() {
   const table1 = [
     { id: 1, bags: 4, total: 40, rleaf: 0, nleaf: 40 },
     { id: 1, bags: 4, total: 40, rleaf: 0, nleaf: 40 },
+    { id: 1, bags: 4, total: 40, rleaf: 0, nleaf: 40 },
+    { id: 1, bags: 4, total: 40, rleaf: 0, nleaf: 40 },
+    { id: 1, bags: 4, total: 40, rleaf: 0, nleaf: 40 },
+    { id: 1, bags: 4, total: 40, rleaf: 0, nleaf: 40 },
+    { id: 1, bags: 4, total: 40, rleaf: 0, nleaf: 40 },
+    { id: 1, bags: 4, total: 40, rleaf: 0, nleaf: 40 },
+    { id: 1, bags: 4, total: 40, rleaf: 0, nleaf: 40 },
   ];
 
   const table2 = [
@@ -88,6 +95,14 @@ export default function Station2() {
                 <option>Galle</option>
               </select>
             </div>
+
+            <div className="px-4 mt-4">
+              <label className="block text-gray-600 text-sm mb-1">
+                ප්‍රවාහන නියෝජිත
+              </label>
+              <p className="w-full rounded p-1 bg-gray-100">Gamage</p>
+            </div>
+
           </div>
 
           <div className="flex flex-col items-centerw-full border-2 border-green-500 rounded-lg pt-10 pb-6 px-6">
@@ -236,44 +251,64 @@ export default function Station2() {
         </div>
 
         <div className="flex flex-col h-full space-y-4">
-          <div className="border rounded-xl p-3 bg-gray-50 w-full h-60 flex-1 flex flex-col overflow-y-auto">
-            <table className="w-full text-sm text-center border-collapse">
-              <thead className="sticky top-0 bg-white shadow-sm">
-                <tr className="text-xs text-gray-700 font-semibold border-b">
-                  <th className="py-2">වාර අංකය</th>
-                  <th className="py-2">ගෝනි බර(KG)</th>
-                  <th className="py-2">මුළු දළු බර(KG)</th>
-                  <th className="py-2">රන් දළු බර(KG)</th>
-                  <th className="py-2">සාමාන්‍ය දළු බර(KG)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {table1.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="bg-white border-b hover:bg-gray-100 text-blue-600 my-1 shadow-sm"
-                  >
-                    <td className="py-2">{row.id}</td>
-                    <td className="py-2">{row.bags}</td>
-                    <td className="py-2">{row.total}</td>
-                    <td className="py-2">{row.rleaf}</td>
-                    <td className="py-2">{row.nleaf}</td>
+          <div className="border rounded-xl p-3 bg-gray-50 w-full h-64 relative">
+            <div className="h-full overflow-y-auto">
+              <table className="w-full text-sm text-center border-collapse table-fixed">
+                <colgroup>
+                  <col style={{ width: "20%" }} />
+                  <col style={{ width: "20%" }} />
+                  <col style={{ width: "20%" }} />
+                  <col style={{ width: "20%" }} />
+                  <col style={{ width: "20%" }} />
+                </colgroup>
+
+                <thead className="sticky top-0 bg-white z-20">
+                  <tr className="text-xs text-gray-700 font-semibold border-b">
+                    <th className="py-2">වාර අංකය</th>
+                    <th className="py-2">ගෝනි බර(KG)</th>
+                    <th className="py-2">මුළු දළු බර(KG)</th>
+                    <th className="py-2">රන් දළු බර(KG)</th>
+                    <th className="py-2">සාමාන්‍ය දළු බර(KG)</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {table1.map((row) => (
+                    <tr
+                      key={row.id}
+                      className="bg-white border-b hover:bg-gray-100 text-blue-600"
+                    >
+                      <td className="py-2">{row.id}</td>
+                      <td className="py-2">{row.bags}</td>
+                      <td className="py-2">{row.total}</td>
+                      <td className="py-2">{row.rleaf}</td>
+                      <td className="py-2">{row.nleaf}</td>
+                    </tr>
+                  ))}
+                  {/* add some bottom padding so rows don't hide behind sticky footer */}
+                  <tr className="h-12"><td colSpan={6} /></tr>
+                </tbody>
+              </table>
+            </div>
 
             {/* Fixed bottom total row */}
-            <div className="mt-auto bg-gray-200 rounded-md shadow-inner text-blue-600 font-semibold">
-              <table className="w-full text-sm text-center">
+            <div className="absolute left-0 right-0 bottom-0 z-30 p-3 rounded-xl">
+              <table className="w-full text-sm text-center text-blue-600 border-collapse table-fixed bg-gray-200 font-semibold shadow-sm">
+                <colgroup>
+                  {/* same widths as above */}
+                  <col style={{ width: "20%" }} />
+                  <col style={{ width: "20%" }} />
+                  <col style={{ width: "20%" }} />
+                  <col style={{ width: "20%" }} />
+                  <col style={{ width: "20%" }} />
+                </colgroup>
+
                 <tbody>
                   <tr>
-                    <td className="py-2 ml-1">{sumTable1.id}</td>
-                    <td className="py-2 ml-2">{sumTable1.bags}</td>
-                    <td className="py-2">{sumTable1.boxes}</td>
+                    <td className="py-2">{sumTable1.id}</td>
+                    <td className="py-2">{sumTable1.bags}</td>
+                    <td className="py-2">{sumTable1.total}</td>
                     <td className="py-2">{sumTable1.rleaf}</td>
                     <td className="py-2">{sumTable1.nleaf}</td>
-                    <td className="py-2 -p-">{sumTable1.total}</td>
                   </tr>
                 </tbody>
               </table>
@@ -281,7 +316,7 @@ export default function Station2() {
           </div>
 
 
-          <div className="border rounded-xl p-3 bg-gray-50 w-full h-60 flex flex-col overflow-y-auto">
+          <div className="border rounded-xl p-3 bg-gray-50 w-full h-60 flex flex-1 flex-col overflow-y-auto">
             <table className="w-full text-sm text-center border-collapse">
               <thead className="sticky top-0 bg-white shadow-sm">
                 <tr className="text-xs text-gray-700 font-semibold border-b">
@@ -319,6 +354,6 @@ export default function Station2() {
           </div>
         </div>
       </div>
-    </div>
+    </div >
   );
 };

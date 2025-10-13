@@ -12,12 +12,24 @@ export default function Station1() {
     const table1 = [
         { id: 1, bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
         { id: 2, bags: 0, boxes: 1, rleaf: 0, nleaf: 19, total: 19 },
+        { id: 2, bags: 0, boxes: 1, rleaf: 0, nleaf: 19, total: 19 },
+        { id: 2, bags: 0, boxes: 1, rleaf: 0, nleaf: 19, total: 19 },
+        { id: 2, bags: 0, boxes: 1, rleaf: 0, nleaf: 19, total: 19 },
+        { id: 2, bags: 0, boxes: 1, rleaf: 0, nleaf: 19, total: 19 },
+        { id: 2, bags: 0, boxes: 1, rleaf: 0, nleaf: 19, total: 19 },
     ];
 
     const table2 = [
         { id: "07218", bags: 3, boxes: 0, rleaf: 0, nleaf: 10, total: 10 },
         { id: "07218", bags: 4, boxes: 0, rleaf: 0, nleaf: 10, total: 10 },
         { id: "00004", bags: 10, boxes: 0, rleaf: 0, nleaf: 10, total: 10 },
+        { id: "00004", bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
+        { id: "00004", bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
+        { id: "00004", bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
+        { id: "00004", bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
+        { id: "00004", bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
+        { id: "00004", bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
+        { id: "00004", bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
         { id: "00004", bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
     ];
 
@@ -234,85 +246,128 @@ export default function Station1() {
                 </div>
 
                 <div className="flex flex-col h-full space-y-4">
-                    <div className="border rounded-xl p-3 bg-gray-50 w-full h-60 flex flex-col overflow-y-auto">
-                        <table className="w-full text-sm text-center border-collapse">
-                            <thead className="sticky top-0 bg-white shadow-sm">
-                                <tr className="text-xs text-gray-700 font-semibold border-b">
-                                    <th className="py-2">වාර අංකය</th>
-                                    <th className="py-2">ගෝනි ගණන(n)</th>
-                                    <th className="py-2">පෙට්ටි ගණන(n)</th>
-                                    <th className="py-2">රන් දළු බර(KG)</th>
-                                    <th className="py-2">සාමාන්‍ය දළු බර(KG)</th>
-                                    <th className="py-2">මුළු දළු බර(KG)</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {table1.map((row) => (
-                                    <tr
-                                        key={row.id}
-                                        className="bg-white border-b hover:bg-gray-100 text-blue-600 my-1 shadow-sm"
-                                    >
-                                        <td className="py-2">{row.id}</td>
-                                        <td className="py-2">{row.bags}</td>
-                                        <td className="py-2">{row.boxes}</td>
-                                        <td className="py-2">{row.rleaf}</td>
-                                        <td className="py-2">{row.nleaf}</td>
-                                        <td className="py-2">{row.total}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                    <div className="border rounded-xl p-3 bg-gray-50 w-full h-64 relative">
+                        <div className="h-full overflow-y-auto">
+                            <table className="w-full text-sm text-center border-collapse table-fixed">
+                                <colgroup>
+                                    <col style={{ width: "8%" }} />
+                                    <col style={{ width: "16%" }} />
+                                    <col style={{ width: "16%" }} />
+                                    <col style={{ width: "20%" }} />
+                                    <col style={{ width: "20%" }} />
+                                    <col style={{ width: "20%" }} />
+                                </colgroup>
 
-                        {/* Fixed bottom total row */}
-                        <div className="mt-auto bg-gray-200 rounded-md shadow-inner text-blue-600 font-semibold">
-                            <table className="w-full text-sm text-center">
+                                <thead className="sticky top-0 bg-white z-20">
+                                    <tr className="text-xs text-gray-700 font-semibold border-b">
+                                        <th className="py-2">වාර අංකය</th>
+                                        <th className="py-2">ගෝනි ගණන(n)</th>
+                                        <th className="py-2">පෙට්ටි ගණන(n)</th>
+                                        <th className="py-2">රන් දළු බර(KG)</th>
+                                        <th className="py-2">සාමාන්‍ය දළු බර(KG)</th>
+                                        <th className="py-2">මුළු දළු බර(KG)</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    {table1.map((row) => (
+                                        <tr
+                                            key={row.id}
+                                            className="bg-white border-b hover:bg-gray-100 text-blue-600"
+                                        >
+                                            <td className="py-2">{row.id}</td>
+                                            <td className="py-2">{row.bags}</td>
+                                            <td className="py-2">{row.boxes}</td>
+                                            <td className="py-2">{row.rleaf}</td>
+                                            <td className="py-2">{row.nleaf}</td>
+                                            <td className="py-2">{row.total}</td>
+                                        </tr>
+                                    ))}
+                                    {/* add some bottom padding so rows don't hide behind sticky footer */}
+                                    <tr className="h-12"><td colSpan={6} /></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div className="absolute left-0 right-0 bottom-0 z-30 p-3 rounded-xl">
+                            <table className="w-full text-sm text-center text-blue-600 border-collapse table-fixed bg-gray-200 font-semibold shadow-sm">
+                                <colgroup>
+                                    {/* same widths as above */}
+                                    <col style={{ width: "8%" }} />
+                                    <col style={{ width: "16%" }} />
+                                    <col style={{ width: "16%" }} />
+                                    <col style={{ width: "20%" }} />
+                                    <col style={{ width: "20%" }} />
+                                    <col style={{ width: "20%" }} />
+                                </colgroup>
+
                                 <tbody>
                                     <tr>
-                                        <td className="py-2 ml-1">{sumTable1.id}</td>
-                                        <td className="py-2 ml-2">{sumTable1.bags}</td>
+                                        <td className="py-2">-</td>
+                                        <td className="py-2">{sumTable1.bags}</td>
                                         <td className="py-2">{sumTable1.boxes}</td>
                                         <td className="py-2">{sumTable1.rleaf}</td>
                                         <td className="py-2">{sumTable1.nleaf}</td>
-                                        <td className="py-2 -p-">{sumTable1.total}</td>
+                                        <td className="py-2">{sumTable1.total}</td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
                     </div>
 
+                    <div className="border rounded-xl p-3 bg-gray-50 w-full h-80 flex flex-col relative">
+                        <div className="h-full overflow-y-auto">
+                            <table className="w-full text-sm text-center border-collapse table-fixed">
+                                <colgroup>
+                                    <col style={{ width: "8%" }} />
+                                    <col style={{ width: "16%" }} />
+                                    <col style={{ width: "16%" }} />
+                                    <col style={{ width: "20%" }} />
+                                    <col style={{ width: "20%" }} />
+                                    <col style={{ width: "20%" }} />
+                                </colgroup>
 
-                    <div className="border rounded-xl p-3 bg-gray-50 w-full h-60 flex flex-1 flex-col overflow-y-auto">
-                        <table className="w-full text-sm text-center border-collapse">
-                            <thead className="sticky top-0 bg-white shadow-sm">
-                                <tr className="text-xs text-gray-700 font-semibold border-b">
-                                    <th className="py-2">සාමාජික අංකය</th>
-                                    <th className="py-2">ගෝනි ගණන(n)</th>
-                                    <th className="py-2">පෙට්ටි ගණන(n)</th>
-                                    <th className="py-2">රන් දළු බර(KG)</th>
-                                    <th className="py-2">සාමාන්‍ය දළු බර(KG)</th>
-                                    <th className="py-2">මුළු දළු බර(KG)</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {table2.map((row) => (
-                                    <tr
-                                        key={row.id}
-                                        className="bg-white border-b hover:bg-gray-100 text-blue-600 my-1 shadow-sm"
-                                    >
-                                        <td className="py-2">{row.id}</td>
-                                        <td className="py-2">{row.bags}</td>
-                                        <td className="py-2">{row.boxes}</td>
-                                        <td className="py-2">{row.rleaf}</td>
-                                        <td className="py-2">{row.nleaf}</td>
-                                        <td className="py-2">{row.total}</td>
+                                <thead className="sticky top-0 bg-white z-20">
+                                    <tr className="text-xs text-gray-700 font-semibold border-b">
+                                        <th className="py-2">සාමාජික අංකය</th>
+                                        <th className="py-2">ගෝනි ගණන(n)</th>
+                                        <th className="py-2">පෙට්ටි ගණන(n)</th>
+                                        <th className="py-2">රන් දළු බර(KG)</th>
+                                        <th className="py-2">සාමාන්‍ය දළු බර(KG)</th>
+                                        <th className="py-2">මුළු දළු බර(KG)</th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    {table2.map((row) => (
+                                        <tr
+                                            key={row.id}
+                                            className="bg-white border-b hover:bg-gray-100 text-blue-600"
+                                        >
+                                            <td className="py-2">{row.id}</td>
+                                            <td className="py-2">{row.bags}</td>
+                                            <td className="py-2">{row.boxes}</td>
+                                            <td className="py-2">{row.rleaf}</td>
+                                            <td className="py-2">{row.nleaf}</td>
+                                            <td className="py-2">{row.total}</td>
+                                        </tr>
+                                    ))}
+                                    <tr className="h-12"><td colSpan={6} /></tr>
+                                </tbody>
+                            </table>
+                        </div>
 
-                        {/* Fixed bottom total row */}
-                        <div className="mt-auto bg-gray-200 rounded-md shadow-inner text-blue-600 font-semibold">
-                            <table className="w-full text-sm text-center">
+                        <div className="absolute left-0 right-0 bottom-0 z-30 p-3 rounded-xl">
+                            <table className="w-full text-sm text-center text-blue-600 border-collapse table-fixed bg-gray-200 font-semibold shadow-sm">
+                                <colgroup>
+                                    {/* same widths as above */}
+                                    <col style={{ width: "8%" }} />
+                                    <col style={{ width: "16%" }} />
+                                    <col style={{ width: "16%" }} />
+                                    <col style={{ width: "20%" }} />
+                                    <col style={{ width: "20%" }} />
+                                    <col style={{ width: "20%" }} />
+                                </colgroup>
+
                                 <tbody>
                                     <tr>
                                         <td className="py-2">{sumTable2.id}</td>
@@ -328,6 +383,6 @@ export default function Station1() {
                     </div>
                 </div>
             </div>
-        </div>
+        </div >
     );
 };
