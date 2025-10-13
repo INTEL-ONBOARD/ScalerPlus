@@ -41,12 +41,12 @@ export default function Login() {
                 <img
                     src={logo}
                     alt="Tea Coop Logo"
-                    className="w-24 h-24 rounded-xl mb-8 shadow-lg"
+                    className="w-24 h-24 rounded-lg mb-8"
                 />
 
-                <form className="flex flex-col gap-4 w-80 text-black" onSubmit={(e) => e.preventDefault()}>
+                <form className="flex flex-col gap-2 w-72 text-black mb-28 mt-10" onSubmit={(e) => e.preventDefault()}>
                     <div className="flex flex-col">
-                        <label className="text-sm mb-1 text-gray-400">පරිශීලක නාමය</label>
+                        <label className="text-base mb-1 text-gray-400">පරිශීලක නාමය</label>
                         <input
                             type="text"
                             className="border border-gray-400 rounded-md p-2 focus:ring-2 focus:ring-[#2ECC71] focus:outline-none"
@@ -55,7 +55,7 @@ export default function Login() {
                     </div>
 
                     <div className="flex flex-col">
-                        <label className="text-sm mb-1 text-gray-400">මුරපදය</label>
+                        <label className="text-base mb-1 text-gray-400">මුරපදය</label>
                         <div className="relative">
                             <input
                                 type={showPassword ? "text" : "password"}
@@ -76,7 +76,7 @@ export default function Login() {
                         <div className="flex flex-row gap-1 w-full">
                             <button
                                 type="button"
-                                className="flex-1 flex items-center justify-center bg-[#2ECC71] text-white py-2 px-4 rounded-md hover:bg-green-600 transition"
+                                className="flex-1 flex items-center justify-center bg-[#2ECC71] text-white py-3 px-2 rounded-xl hover:bg-green-600 transition"
                                 onClick={handleSec1}
                             >
                                 <ArrowRight size={18} className="ml-1" />දළු කිරීම
@@ -84,7 +84,7 @@ export default function Login() {
 
                             <button
                                 type="button"
-                                className="flex-1 flex items-center justify-center bg-[#2ECC71] text-white py-2 px-4 rounded-md hover:bg-green-600 transition"
+                                className="flex-1 flex items-center justify-center bg-[#2ECC71] text-white py-3 px-2 rounded-xl hover:bg-green-600 transition"
                                 onClick={handleSec2}
                             >
                                 <ArrowRight size={18} className="ml-2" />ගෝනි කිරීම
@@ -94,7 +94,7 @@ export default function Login() {
 
                         <button
                             type="button"
-                            className="flex items-center justify-center gap-2 bg-[#2ECC71] text-white py-2 rounded-md hover:bg-green-600 transition"
+                            className="flex items-center justify-center gap-2 bg-[#2ECC71] text-white py-2 rounded-xl hover:bg-green-600 transition"
                             onClick={handleLogin}
                         >
                             <ArrowRight size={18} className="ml-2" /> ප්‍රධාන පරිපාලක

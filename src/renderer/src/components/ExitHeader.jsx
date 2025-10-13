@@ -14,7 +14,7 @@ export default function ExitHeader(){
       <img
         src={exitIcon}
         alt="Exit"
-        className="w-6 h-6 cursor-pointer hover:opacity-80 transition"
+        className="w-5 h-5 cursor-pointer hover:opacity-80 transition"
         onClick={handleExit}
       />
     </div>

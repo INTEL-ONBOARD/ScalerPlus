@@ -30,6 +30,8 @@ if (process.env.NODE_ENV === 'development') {
 
 function createWindow() {
     const win = new BrowserWindow({
+        fullscreen: true,
+        frame: false,
         width: 900,
         height: 700,
         autoHideMenuBar: true,
@@ -38,6 +40,21 @@ function createWindow() {
             contextIsolation: true,
         }
     })
+
+    win.webContents.setWindowOpenHandler(({ url }) => {
+        return {
+            action: 'allow',
+            overrideBrowserWindowOptions: {
+                //fullscreen: false,       // open full screen
+                frame: true,           // remove native title bar
+                autoHideMenuBar: true,  // hide menu
+                webPreferences: {
+                    preload: path.join(__dirname, 'preload.js'),
+                    contextIsolation: true,
+                },
+            },
+        };
+    });
 
     if (process.env.NODE_ENV === 'development') {
         win.loadURL('http://localhost:5173')

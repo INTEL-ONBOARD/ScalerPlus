@@ -30,48 +30,48 @@ export default function Header() {
     };
 
     return (
-        <div className="flex items-center justify-between bg-gray-100 rounded-xl shadow-sm px-4 py-2 mx-8">
+        <div className="flex items-center justify-between bg-gray-50 rounded-xl shadow-sm px-4 py-2 mx-9">
             <div className="flex items-center gap-3">
                 <img
                     src={logo}
                     alt="Logo"
-                    className="w-20 h-20 rounded-lg shadow-md"
+                    className="w-16 h-16 rounded-lg"
                 />
                 <div className="flex flex-col items-start">
-                    <h1 className="text-2xl font-extrabold text-black ">
+                    <h1 className="text-3xl font-extrabold text-[#2F4859] ">
                         සීමා සහිත මොරවක්කෝරළේ තේ නිපදවන්නන්ගේ සමූපකාර සමිතිය
                     </h1>
-                    <p className="text-green-600 font-bold text-lg mt-1">සමූපකාර තේ කම්හල</p>
+                    <p className="text-[#2DAA44] font-bold text-xl mt-1">සමූපකාර තේ කම්හල</p>
                 </div>
             </div>
 
-            <div className="flex items-center gap-2">
-                <div className="flex flex-col items-end text-right">
-                    <p className="text-xl font-bold text-black">Page name</p>
-                    <p className="text-base font-bold text-gray-500">
+            <div className="flex gap-2">
+                <div className="flex flex-col items-end justify-end text-right">
+                    <p className="text-lg font-semibold text-[#2F4859]">Page name</p>
+                    <p className="text-lg font-semibold text-gray-500">
                         {formatDate(time)} | {formatTime(time)}
                     </p>
                 </div>
 
                 <button
-                    className="flex flex-col items-center justify-center w-20 h-20 rounded-3xl bg-gray-200 hover:bg-gray-300 transition"
+                    className="flex flex-col items-center justify-center w-24 h-24 rounded-3xl bg-gray-300 hover:bg-gray-300 transition"
                 >
                     <img
                         src={settings}
                         alt="Settings"
-                        className="w-8 h-8"
+                        className="w-9 h-9"
                     />
                     <p className="text-md font-bold text-white">සැකසුම්</p>
                 </button>
 
                 <button
-                    className="flex flex-col items-center justify-center w-20 h-20 rounded-3xl bg-green-500 hover:bg-green-600 transition"
+                    className="flex flex-col items-center justify-center w-24 h-24 rounded-3xl bg-[#2ECC71] hover:bg-green-500 transition"
                     onClick={handleLogout}
                 >
                     <img
                         src={logout}
                         alt="Logout"
-                        className="w-8 h-8"
+                        className="w-9 h-9"
                     />
                     <p className="text-md font-bold text-white">ඉවත් වීම</p>
                 </button>

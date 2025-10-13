@@ -49,25 +49,25 @@ export default function Station2() {
       total: acc.total + cur.total,
     }),
     { id: "-", bags: 0, boxes: 0, rleaf: 0, nleaf: 0, total: 0 }
-  );
+  )
 
   return (
     <div className="w-full h-screen bg-white flex flex-col">
       <ExitHeader />
       <Header />
 
-      <div className="grid grid-cols-[350px_500px_1fr] gap-4 m-8 flex-1 ">
-        <div className="border rounded-xl flex flex-col justify-between bg-gray-50">
-          <div className="space-y-4">
-            <div className="px-4 mt-4">
-              <label className="block text-gray-600 text-sm mb-1">
+      <div className="grid grid-cols-[340px_500px_1fr] gap-1 m-9 flex-1 ">
+        <div className="border rounded-xl flex flex-col justify-between bg-gray-50 mb-20">
+          <div className="mx-5">
+            <div className="px-4 mt-6">
+              <label className="block text-gray-700 font-bold text-lg mb-1">
                 දළු කිරීම් නිලධාරී
               </label>
-              <p className="w-full rounded p-1 bg-gray-100">Gamage</p>
+              <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 font-semibold">pos</p>
             </div>
 
             <div className="px-4">
-              <label className="block text-gray-600 text-sm mb-1">
+              <label className="block text-gray-700 font-bold text-lg mt-2 mb-1">
                 අධීක්ෂණය
               </label>
               <select
@@ -82,7 +82,7 @@ export default function Station2() {
             </div>
 
             <div className="px-4">
-              <label className="block text-gray-600 text-sm mb-1">
+              <label className="block text-gray-700 font-bold text-lg mt-2 mb-1">
                 ප්‍රවාහන මාර්ගය
               </label>
               <select
@@ -97,40 +97,40 @@ export default function Station2() {
             </div>
 
             <div className="px-4 mt-4">
-              <label className="block text-gray-600 text-sm mb-1">
+              <label className="block text-gray-700 font-bold text-lg mt-2">
                 ප්‍රවාහන නියෝජිත
               </label>
-              <p className="w-full rounded p-1 bg-gray-100">Gamage</p>
+              <p className="w-full rounded p-1 bg-gray-50 text-xl ml-2 text-gray-500">පෞද්ගලික ප්‍රවාහනය</p>
             </div>
 
           </div>
 
-          <div className="flex flex-col items-centerw-full border-2 border-green-500 rounded-lg pt-10 pb-6 px-6">
-            <div className="flex flex-row items-end gap-2">
-              <p className="text-6xl font-bold text-black">23.0</p>
-              <p className="text-2xl font-bold text-gray-500">KG</p>
+          <div className="flex flex-col w-full border-2 border-green-500 rounded-xl pt-8 p-6 b-6">
+            <div className="flex flex-row items-end justify-start gap-2 mr-6">
+              <p className="text-7xl font-bold text-black">23.0</p>
+              <p className="text-3xl font-bold text-gray-500">KG</p>
             </div>
 
-            <p className="text-green-600 text-4xl font-bold mt-1">සමබරයි</p>
-            <button className="bg-gray-300 text-gray-700 font-semibold px-4 py-2 mt-8 rounded-lg hover:bg-gray-400 transition">
+            <p className="text-[#008000] text-5xl font-bold mt-1">සමබරයි</p>
+            <button className="bg-gray-400 font-medium px-1 mx-4 py-1 mt-8 ring-2 ring-gray-500 rounded-lg hover:bg-gray-500 transition text-white text-lg">
               Confirm
             </button>
           </div>
         </div>
 
-        <div className="border rounded-xl p-4 bg-gray-50 w-[28rem] mx-auto space-y-4 shadow-sm">
+        <div className="border rounded-xl p-4 bg-gray-50 mx-3 space-y-4 shadow-sm mb-20">
           <div className="flex items-end justify-between gap-3">
             <div className="flex flex-col">
-              <label className="text-sm text-gray-700 mb-1">සාමාජික අංකය</label>
+              <label className="text-lg text-gray-700 font-bold mb-1">සාමාජික අංකය</label>
               <input
                 type="text"
                 value="4"
-                className="w-28 h-14 border border-gray-300 rounded-xl p-2 text-center text-xl bg-gray-200 focus:border-green-600 outline-none "
+                className="w-36 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 outline-none "
               />
             </div>
 
             <div className="flex flex-col items-center">
-              <button className="w-12 h-12 flex items-center justify-center bg-green-500 hover:bg-green-600 text-white rounded-xl mb-1">
+              <button className="w-12 h-12 flex items-center justify-center bg-green-500 hover:bg-green-600 text-white rounded-lg mb-1">
                 <img
                   src={qr}
                   alt="Barcode"
@@ -140,11 +140,11 @@ export default function Station2() {
             </div>
 
             <div className="flex flex-col flex-1">
-              <label className="text-sm text-gray-700 mb-1">මුලකුරු සමග නම</label>
+              <label className="text-lg text-gray-700 font-bold mb-1">මුලකුරු සමග නම</label>
               <input
                 type="text"
-                value="-"
-                className="w-full h-14 rounded-xl p-2 text-start text-xl bg-gray-200 outline-none "
+                value="retre"
+                className="w-full h-14 p-2 text-start text-gray-400 font-semibold bg-gray-50 outline-none "
                 readOnly
               />
             </div>
@@ -154,29 +154,30 @@ export default function Station2() {
 
           <div className="flex items-end justify-evenly gap-1">
             <div className="flex flex-col">
-              <label className="text-sm text-gray-700 mb-1">පිළිගත් දළු බර</label>
+              <label className="text-lg text-gray-700 font-bold mb-1">පිළිගත් දළු බර</label>
               <input
                 type="text"
                 value=""
-                className="w-full h-14 border border-gray-300 rounded-xl p-2 text-start text-xl bg-gray-200 focus:border-green-600 outline-none "
+                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 outline-none "
               />
             </div>
             <div className="flex flex-col">
-              <label className="text-sm text-gray-700 mb-1">රන් දළු බර</label>
+              <label className="text-lg text-gray-700 font-bold mb-1">රන් දළු බර</label>
               <input
                 type="text"
                 value=""
-                className="w-full h-14 border border-gray-300 rounded-xl p-2 text-start text-xl bg-gray-200 focus:border-green-600 outline-none "
+                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 outline-none "
               />
             </div>
             <div className="flex flex-col">
-              <label className="text-sm text-gray-700 mb-1">සාමාන්‍ය දළු බර</label>
+              <label className="text-lg text-gray-700 font-bold mb-1">සාමාන්‍ය දළු බර</label>
               <input
                 type="text"
                 value=""
-                className="w-full h-14  rounded-xl p-2 text-start text-xl bg-gray-200 outline-none "
+                className="w-32 h-16 rounded-xl p-2 text-start text-3xl bg-gray-100 outline-none "
                 readOnly
               />
+
             </div>
           </div>
 
@@ -184,76 +185,76 @@ export default function Station2() {
 
           <div className="flex items-end justify-evenly gap-1">
             <div className="flex flex-col">
-              <label className="text-sm text-gray-700 mb-1">පිලිගත් ගෝනි බර(KG)</label>
+              <label className="text-lg text-gray-700 font-bold mb-1">පිලිගත් ගෝනි බර</label>
               <input
                 type="text"
                 value=""
-                className="w-full h-14 border border-gray-300 rounded-xl p-2 text-start text-xl bg-gray-200 focus:border-green-600 outline-none "
+                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 outline-none "
               />
             </div>
 
             <div className="flex flex-col">
-              <label className="text-sm text-gray-700 mb-1">වතුරට</label>
+              <label className="text-lg text-gray-700 font-bold mb-1">වතුරට(KG)</label>
               <input
                 type="text"
                 value=""
-                className="w-full h-14 border border-gray-300 rounded-xl p-2 text-start text-xl bg-gray-200 focus:border-green-600 outline-none "
+                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 outline-none "
               />
             </div>
             <div className="flex flex-col">
-              <label className="text-sm text-gray-700 mb-1">මෝරපුවට</label>
+              <label className="text-lg text-gray-700 font-bold mb-1">මෝරපුවට(KG)</label>
               <input
                 type="text"
                 value=""
-                className="w-full h-14 border border-gray-300 rounded-xl p-2 text-start text-xl bg-gray-200 focus:border-green-600 outline-none "
+                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 outline-none "
               />
             </div>
           </div>
           <div className="flex items-end justify-evenly gap-1">
             <div className="flex flex-col">
-              <label className="text-sm text-gray-700 mb-1">ගෝනි ගණන</label>
+              <label className="text-lg text-gray-700 font-bold mb-1">ගෝනි ගණන</label>
               <input
                 type="text"
                 value=""
-                className="w-full h-14 border border-gray-300 rounded-xl p-2 text-start text-xl bg-gray-200 focus:border-green-600 outline-none "
+                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 outline-none "
               />
             </div>
             <div className="flex flex-col">
-              <label className="text-sm text-gray-700 mb-1">තැම්බුණු</label>
+              <label className="text-lg text-gray-700 font-bold mb-1">තැම්බුණු(KG)</label>
               <input
                 type="text"
                 value=""
-                className="w-full h-14 border border-gray-300 rounded-xl p-2 text-start text-xl bg-gray-200 focus:border-green-600 outline-none "
+                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 outline-none "
               />
             </div>
             <div className="flex flex-col">
-              <label className="text-sm text-gray-700 mb-1">ප්‍රතික්ෂේපිත</label>
+              <label className="text-lg text-gray-700 font-bold mb-1">ප්‍රතික්ෂේපිත(KG)</label>
               <input
                 type="text"
                 value=""
-                className="w-full h-14 border border-gray-300 rounded-xl p-2 text-start text-xl bg-gray-200 focus:border-green-600 outline-none "
+                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 outline-none "
               />
             </div>
           </div>
 
           {/* Buttons */}
-          <div className="flex h-40 items-end justify-evenly space-x-2 pt-2">
-            <button className="w-1/3 bg-gray-300 text-gray-700 px-4 py-2 rounded-lg mb-2">
+          <div className="flex items-end justify-evenly space-x-2 pt-2">
+            <button className="w-1/3 bg-gray-400 font-medium text-white px-4 py-2 rounded-lg mb-2">
               Confirm
             </button>
-            <button className="w-1/3 bg-red-700 text-white px-4 py-2 rounded-lg hover:bg-red-800 mb-2">
+            <button className="w-1/3 bg-[#E1702F] font-medium text-white px-4 py-2 rounded-lg hover:bg-orange-600 mb-2">
               Add
             </button>
-            <button className="w-1/3 bg-gray-700 text-white px-4 py-2 rounded-lg hover:bg-gray-800 mb-2">
+            <button className="w-1/3 bg-[#616161] font-medium text-white px-4 py-2 rounded-lg hover:bg-gray-800 mb-2">
               Clear
             </button>
           </div>
         </div>
 
-        <div className="flex flex-col h-full space-y-4">
-          <div className="border rounded-xl p-3 bg-gray-50 w-full h-64 relative">
+        <div className="flex flex-col space-y-4 mb-20">
+          <div className="border rounded-xl p-3 bg-gray-50 w-full h-52 relative">
             <div className="h-full overflow-y-auto">
-              <table className="w-full text-sm text-center border-collapse table-fixed">
+              <table className="w-full text-sm text-center border-separate border-spacing-y-2 table-fixed">
                 <colgroup>
                   <col style={{ width: "20%" }} />
                   <col style={{ width: "20%" }} />
@@ -262,7 +263,7 @@ export default function Station2() {
                   <col style={{ width: "20%" }} />
                 </colgroup>
 
-                <thead className="sticky top-0 bg-white z-20">
+                <thead className="sticky top-0 bg-gray-50 z-20">
                   <tr className="text-xs text-gray-700 font-semibold border-b">
                     <th className="py-2">වාර අංකය</th>
                     <th className="py-2">ගෝනි බර(KG)</th>
@@ -275,7 +276,7 @@ export default function Station2() {
                   {table1.map((row) => (
                     <tr
                       key={row.id}
-                      className="bg-white border-b hover:bg-gray-100 text-blue-600"
+                      className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300"
                     >
                       <td className="py-2">{row.id}</td>
                       <td className="py-2">{row.bags}</td>
@@ -292,7 +293,7 @@ export default function Station2() {
 
             {/* Fixed bottom total row */}
             <div className="absolute left-0 right-0 bottom-0 z-30 p-3 rounded-xl">
-              <table className="w-full text-sm text-center text-blue-600 border-collapse table-fixed bg-gray-200 font-semibold shadow-sm">
+              <table className="w-full text-sm text-center text-blue-600 border-collapse table-fixed shadow-md rounded-lg bg-gray-400 font-semibold">
                 <colgroup>
                   {/* same widths as above */}
                   <col style={{ width: "20%" }} />
@@ -317,8 +318,8 @@ export default function Station2() {
 
 
           <div className="border rounded-xl p-3 bg-gray-50 w-full h-60 flex flex-1 flex-col overflow-y-auto">
-            <table className="w-full text-sm text-center border-collapse">
-              <thead className="sticky top-0 bg-white shadow-sm">
+            <table className="w-full text-sm text-center border-separate border-spacing-y-2 table-fixed">
+              <thead className="sticky top-0 bg-gray-50 shadow-sm">
                 <tr className="text-xs text-gray-700 font-semibold border-b">
                   <th className="py-2">සාමාජික අංකය</th>
                   <th className="py-2">නම</th>
@@ -333,7 +334,7 @@ export default function Station2() {
                 {table2.map((row) => (
                   <tr
                     key={row.id}
-                    className="bg-green-100 border-b hover:bg-green-200 text-blue-600 my-1 shadow-sm"
+                    className="bg-[#D8FFD3] hover:bg-green-200 text-blue-600 shadow-md rounded-2xl border border-gray-300"
                   >
                     <td className="py-2">{row.id}</td>
                     <td className="py-2">{row.name}</td>
@@ -347,8 +348,8 @@ export default function Station2() {
               </tbody>
             </table>
           </div>
-          <div className="border rounded-xl p-3 bg-gray-50 w-full h-16 flex flex-raw items-center justify-end">
-            <button className="w-1/2 bg-green-500 text-white px-4 py-1 rounded-lg hover:bg-green-600 mb-2">
+          <div className="border rounded-xl p-3 bg-gray-50 w-full h-20 flex flex-raw items-center justify-end">
+            <button className="w-1/3 bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 mb-2">
               ප්‍රවාහන මාර්ග වාර්ථාව
             </button>
           </div>

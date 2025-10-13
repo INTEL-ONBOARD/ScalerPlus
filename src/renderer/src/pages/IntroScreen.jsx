@@ -22,20 +22,20 @@ export default function IntroScreen() {
                 <img
                     src={logo}
                     alt="Tea Coop Logo"
-                    className="w-32 h-32 rounded-xl shadow-lg m-6"
+                    className="w-28 h-28 rounded-xl ring-8 ring-gray-100 m-6"
                 />
 
                 <img
                     src={spinner}
                     alt="Loading Spinner"
-                    className="w-16 h-16 animate-slow-spin"
+                    className="w-14 h-14 animate-slow-spin"
                 />
 
                 <div className="absolute bottom-8 text-center text-black">
-                    <p className="text-2xl font-medium">
-                        Weight <span className="text-[#217F4E] font-semibold">PLUS</span>
+                    <p className="text-xl font-semibold">
+                        Weight <span className="text-[#217F4E] font-bold">PLUS</span>
                     </p>
-                    <p className="text-2xl font-thin text-black">Build No. 001EX</p>
+                    <p className="text-xl font-thin text-black">Build No. 001EX</p>
                 </div>
             </div>
         </div>
