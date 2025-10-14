@@ -35,7 +35,7 @@ export default function CustomerScreen() {
 
           <div className="flex items-center justify-between border-b border-gray-300">
             <div>
-              <h1 className="text-5xl font-extrabold text-center text-black ">
+              <h1 className="text-4xl font-extrabold text-center text-black ">
                 සීමා සහිත මොරවක්කෝරළේ තේ නිපදවන්නන්ගේ සමූපකාර සමිතිය
               </h1>
               <p className="text-green-600 font-bold text-2xl m-1">සමූපකාර තේ කම්හල</p>
