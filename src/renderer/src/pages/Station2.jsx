@@ -1,13 +1,63 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Settings, RefreshCcw } from "lucide-react";
 import ExitHeader from "../components/ExitHeader";
 import Header from "../components/Header";
 import qr from "../assets/qr_icon.png";
 import { QrCode } from "lucide-react";
+import SupervisorService from "../../../main/services/SupervisorService";
+import LineService from "../../../main/services/LineService";
+import MemberService from "../../../main/services/MemberService";
 
 export default function Station2() {
-  const [selectedOperator, setSelectedOperator] = useState("janiru");
-  const [selectedProcess, setSelectedProcess] = useState("මෝල්ඩින්ග් ප්‍රමාණය");
+  const [selectedOperator, setSelectedOperator] = useState("");
+  const [supervisors, setSupervisors] = useState([]);
+  const [error, setError] = useState("");
+  const [selectedProcess, setSelectedProcess] = useState("");
+  const [lines, setLines] = useState([]);
+  const [memberId, setMemberId] = useState("");
+  const [memberName, setMemberName] = useState("");
+
+  useEffect(() => {
+    const fetchSupervisors = async () => {
+      const data = await SupervisorService.getAllSupervisorsAlphebetic();
+      if (data.length === 0) {
+        setError("No supervisors found or an error occurred.");
+      }
+      setSupervisors(data);
+    }
+
+    const fetchLines = async () => {
+      const data = await LineService.getAllLines();
+      if (data.length === 0) {
+        setError("No lines found or an error occurred.");
+      }
+      setLines(data);
+    }
+
+    fetchSupervisors();
+    fetchLines();
+  }, []);
+
+  const handleMemberIdChange = async (e) => {
+    const id = e.target.value;
+    setMemberId(id);
+    setMemberName("");
+    setError("");
+
+    if (!id) return;
+    try {
+      const member = await MemberService.getMemberNameById(Number(id));
+      if (member) {
+        setMemberName(member.name);
+      }
+      else {
+        setError("Member not found.");
+      }
+    } catch (error) {
+      setError("Error fetching member data.");
+
+    }
+  }
 
   const table1 = [
     { id: 1, bags: 4, total: 40, rleaf: 0, nleaf: 40 },
@@ -70,14 +120,16 @@ export default function Station2() {
               <label className="block text-gray-700 font-bold text-lg mt-2 mb-1">
                 අධීක්ෂණය
               </label>
+              {error && <p className="text-red-600 mt-2">{error}</p>}
               <select
                 value={selectedOperator}
                 onChange={(e) => setSelectedOperator(e.target.value)}
                 className="w-full border rounded p-2 outline-none"
               >
-                <option value="janiru">janiru</option>
-                <option value="kamal">kamal</option>
-                <option value="nimal">nimal</option>
+                <option value=""></option>
+                {supervisors.map((supervisor, index) => (
+                  <option key={index} value={supervisor}>{supervisor}</option>
+                ))}
               </select>
             </div>
 
@@ -85,14 +137,16 @@ export default function Station2() {
               <label className="block text-gray-700 font-bold text-lg mt-2 mb-1">
                 ප්‍රවාහන මාර්ගය
               </label>
+              {error && <p className="text-red-600 mt-2">{error}</p>}
               <select
                 value={selectedProcess}
                 onChange={(e) => setSelectedProcess(e.target.value)}
                 className="w-full border rounded p-2 outline-none"
               >
-                <option>Colombo</option>
-                <option>Kandy</option>
-                <option>Galle</option>
+                <option value=""></option>
+                {lines.map((line) => (
+                  <option key={line.id} value={line.name}>{line.name}</option>
+                ))}
               </select>
             </div>
 
@@ -124,7 +178,8 @@ export default function Station2() {
               <label className="text-lg text-gray-700 font-bold mb-1">සාමාජික අංකය</label>
               <input
                 type="text"
-                value="4"
+                value={memberId}
+                onChange={handleMemberIdChange}
                 className="w-36 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
               />
             </div>
@@ -143,10 +198,11 @@ export default function Station2() {
               <label className="text-lg text-gray-700 font-bold mb-1">මුලකුරු සමග නම</label>
               <input
                 type="text"
-                value="retre"
+                value={memberName}
                 className="w-full h-14 p-2 text-start text-gray-400 font-semibold bg-gray-50 outline-none "
                 readOnly
               />
+              {error && <p className="text-red-600 mt-1">{error}</p>}
             </div>
           </div>
 

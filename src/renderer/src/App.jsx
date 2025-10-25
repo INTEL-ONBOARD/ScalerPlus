@@ -6,6 +6,7 @@ import CustomerScreen from "./pages/CustomerScreen";
 import Station1 from "./pages/Station1";
 import Station2 from "./pages/Station2";
 import Header from "./components/Header";
+import { WeightProvider } from './contexts/WeightContext';
 
 export default function App() {
     const handleClick = async () => {
@@ -18,14 +19,16 @@ export default function App() {
     }
 
     return (
-        <BrowserRouter>
-            <Routes>
-                <Route path="/" element={<IntroScreen />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/customer" element={<CustomerScreen />} />
-                <Route path="/station1" element={<Station1 />} />
-                <Route path="/station2" element={<Station2 />} />
-            </Routes>
-        </BrowserRouter>
+        <WeightProvider>
+            <BrowserRouter>
+                <Routes>
+                    <Route path="/" element={<IntroScreen />} />
+                    <Route path="/login" element={<Login />} />
+                    <Route path="/customer" element={<CustomerScreen />} />
+                    <Route path="/station1" element={<Station1 />} />
+                    <Route path="/station2" element={<Station2 />} />
+                </Routes>
+            </BrowserRouter>
+        </WeightProvider>
     )
 }

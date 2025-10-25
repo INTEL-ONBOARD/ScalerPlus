@@ -1,60 +1,437 @@
-import React, { useState } from "react";
-import { Settings, RefreshCcw } from "lucide-react";
+import React, { useRef, useState, useEffect, useContext } from "react";
 import ExitHeader from "../components/ExitHeader";
 import Header from "../components/Header";
 import qr from "../assets/qr_icon.png";
-import { QrCode } from "lucide-react";
+import SupervisorService from "../../../main/services/SupervisorService";
+import LineService from "../../../main/services/LineService";
+import MemberService from "../../../main/services/MemberService";
+import { num, handleAcceptedOrGoldChange, handleSubfieldChange } from "../../../main/utils/WeightUtil";
+import { WeightRec } from "../../../main/data/WeightRec";
+import { WeightContext } from "../contexts/WeightContext";
 
 export default function Station1() {
-    const [selectedOperator, setSelectedOperator] = useState("janiru");
-    const [selectedProcess, setSelectedProcess] = useState("මෝල්ඩින්ග් ප්‍රමාණය");
+    const { records, addRecord } = useContext(WeightContext);
 
-    const table1 = [
-        { id: 1, bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
-        { id: 2, bags: 0, boxes: 1, rleaf: 0, nleaf: 19, total: 19 },
-        { id: 2, bags: 0, boxes: 1, rleaf: 0, nleaf: 19, total: 19 },
-        { id: 2, bags: 0, boxes: 1, rleaf: 0, nleaf: 19, total: 19 },
-        { id: 2, bags: 0, boxes: 1, rleaf: 0, nleaf: 19, total: 19 },
-        { id: 2, bags: 0, boxes: 1, rleaf: 0, nleaf: 19, total: 19 },
-        { id: 2, bags: 0, boxes: 1, rleaf: 0, nleaf: 19, total: 19 },
+    const [leftForm, setLeftForm] = useState({
+        selectedOperator: "",
+        selectedProcess: "",
+        weight: 51.0,
+        weightStatus: false,
+    });
+    const [weights, setWeights] = useState({
+        acceptedO: "",
+        goldO: "",
+        normalO: "",
+        accepted: "",
+        gold: "",
+        normal: "",
+        water: "",
+        mora: "",
+        wet: "",
+        rejected: "",
+        subTotal: "",
+        bagCount: "",
+        boxCount: "",
+    });
+    const [supervisors, setSupervisors] = useState([]);
+    const [error, setError] = useState("");
+    const [lines, setLines] = useState([]);
+    const [memberDet, setMemberDet] = useState({
+        id: "",
+        name: "",
+        error: "",
+    });
+
+    const leftConfirmRef = useRef(null);
+    const memberIdRef = useRef(null);
+    const bagCountRef = useRef(null);
+    const waterRef = useRef(null);
+    const middleConfirmRef = useRef(null);
+
+    const enterPath = [
+        leftConfirmRef,
+        memberIdRef,
+        bagCountRef,
+        waterRef,
+        middleConfirmRef,
     ];
 
-    const table2 = [
-        { id: "07218", bags: 3, boxes: 0, rleaf: 0, nleaf: 10, total: 10 },
-        { id: "07218", bags: 4, boxes: 0, rleaf: 0, nleaf: 10, total: 10 },
-        { id: "00004", bags: 10, boxes: 0, rleaf: 0, nleaf: 10, total: 10 },
-        { id: "00004", bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
-        { id: "00004", bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
-        { id: "00004", bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
-        { id: "00004", bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
-        { id: "00004", bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
-        { id: "00004", bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
-        { id: "00004", bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
-        { id: "00004", bags: 4, boxes: 0, rleaf: 0, nleaf: 40, total: 40 },
+    const escPath = [
+        memberIdRef, // last index for backward
+        bagCountRef,
+        waterRef,
+        middleConfirmRef,
     ];
 
-    const sumTable1 = table1.reduce(
+    const [focusIndex, setFocusIndex] = useState(0);
+
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                const currentEl = enterPath[focusIndex].current;
+
+                if (currentEl.tagName === "INPUT") {
+                    currentEl.select();
+                } else if (currentEl.tagName === "BUTTON") {
+                    currentEl.click();
+                }
+
+                const nextIndex = (focusIndex + 1) % enterPath.length;
+                setFocusIndex(nextIndex);
+                enterPath[nextIndex].current.focus();
+            } else if (e.key === "Escape") {
+                e.preventDefault();
+
+                const escIndex = escPath.findIndex((ref) => ref.current === enterPath[focusIndex].current);
+
+                if (escIndex !== -1) {
+                    const prevIndex = Math.max(0, escIndex - 1);
+                    setFocusIndex(prevIndex);
+                    escPath[prevIndex].current.focus();
+                }
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [focusIndex]);
+
+
+    useEffect(() => {
+        setLeftForm(prev => ({
+            ...prev,
+            weightStatus: false
+        }));
+    }, [leftForm.weight]);
+
+    useEffect(() => {
+        //localStorage.removeItem("weightRecords");  DONT REMOVE THIS YET!!
+        const fetchSupervisors = async () => {
+            const data = await SupervisorService.getAllSupervisorsAlphebetic();
+            if (data.length === 0) {
+                setError("No supervisors found or an error occurred.");
+            }
+            setSupervisors(data);
+        }
+
+        const fetchLines = async () => {
+            const data = await LineService.getAllLines();
+            if (data.length === 0) {
+                setError("No lines found or an error occurred.");
+            }
+            setLines(data);
+        }
+
+        fetchSupervisors();
+        fetchLines();
+    }, []);
+
+    const handleLeftFormChange = (e) => {
+        const { name, value } = e.target;
+        setLeftForm({
+            ...leftForm,
+            [name]: value,
+        });
+    }
+
+    const weightValidate =
+        leftForm.selectedOperator !== "" &&
+        leftForm.selectedProcess !== "" &&
+        leftForm.weight > 0;
+    leftForm.weightStatus = true;
+
+    const handleLeftConfirm = () => {
+        if (!weightValidate) return;
+        setWeights({
+            ...weights,
+            acceptedO: leftForm.weight.toString(),
+            goldO: "0",
+            normalO: leftForm.weight.toString(),
+            accepted: leftForm.weight.toString(),
+            normal: leftForm.weight.toString(),
+        });
+    }
+
+    const handleMiddleChange = (field, value) => {
+        if (!weights.acceptedO || weights.acceptedO.trim() === "") {
+            window.setTimeout(() => alert("කරුණාකර අදාල දළු බර ඇතුළත් කරන්න."), 0);
+            return;
+        }
+        if (!memberDet.id || memberDet.id.trim() === "") {
+            window.setTimeout(() => alert("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න."), 0);
+            return;
+        }
+        if ((!weights.bagCount || weights.bagCount === "") && (!weights.boxCount || weights.boxCount === "")) {
+            window.setTimeout(() => alert("කරුණාකර ගෝනි හෝ පෙට්ටි ගණන ඇතුළත් කරන්න."), 0);
+            return;
+        }
+
+        if (value === "" || /^[0-9]+$/.test(value)) {
+            setWeights(prev => {
+                let newWeights = { ...prev, [field]: value };
+
+                // Prevent negatives or invalid gold
+                const accepted = num(newWeights.accepted);
+                const gold = num(newWeights.gold);
+                if ([accepted, gold].some(v => v < 0)) return prev;
+                if (field === "gold" && gold > accepted) return prev;
+
+                // --- Handle accepted/gold field change
+                if (["accepted", "gold"].includes(field)) {
+                    return handleAcceptedOrGoldChange(newWeights, field);
+                }
+
+                // --- Handle subfield change
+                if (["water", "mora", "wet", "rejected"].includes(field)) {
+                    return handleSubfieldChange(newWeights);
+                }
+
+                return newWeights;
+            });
+        }
+    };
+
+    const handleMemberIdChange = async (e) => {
+        const id = e.target.value;
+        setMemberDet(prev => ({
+            ...prev,
+            id: id,
+            name: "",
+            error: "",
+        }));
+
+        if (!id) return;
+        try {
+            const member = await MemberService.getMemberNameById(Number(id));
+            if (member) {
+                setMemberDet(prev => ({
+                    ...prev,
+                    name: member.name,
+                }));
+            }
+            else {
+                setMemberDet(prev => ({
+                    ...prev,
+                    error: "Member not found.",
+                }));
+            }
+        } catch (error) {
+            setMemberDet(prev => ({
+                ...prev,
+                error: "Error fetching member data.",
+            }));
+
+        }
+    }
+
+    const handleBagCount = (value) => {
+        if (value !== "" && !/^[0-9]+$/.test(value)) return;
+
+        let newWeights = { ...weights, bagCount: value };
+
+        if (!memberDet.id || memberDet.id.trim() === "") {
+            alert("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
+            return;
+        }
+
+        const bagCount = parseInt(value) || 0;
+        const acceptedO = parseInt(newWeights.acceptedO) || 0;
+        let accepted = parseInt(newWeights.accepted) || 0;
+
+        newWeights.gold = "";
+        newWeights.water = "";
+        newWeights.mora = "";
+        newWeights.wet = "";
+        newWeights.rejected = "";
+
+        const maxAccepted = bagCount * 23;
+
+        if (bagCount === 0) {
+            newWeights.accepted = acceptedO.toString();
+            newWeights.normal = acceptedO.toString();
+        } else if (accepted > maxAccepted) {
+            newWeights.accepted = maxAccepted.toString();
+            newWeights.normal = maxAccepted.toString();
+        } else {
+            newWeights.accepted = accepted.toString();
+        }
+
+        setWeights(newWeights);
+    };
+
+    const handleBoxCount = (value) => {
+        if (value !== "" && !/^[0-9]+$/.test(value)) return;
+
+        let newWeights = { ...weights, boxCount: value };
+
+        if (!memberDet.id || memberDet.id.trim() === "") {
+            alert("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
+            return;
+        }
+
+        const boxCount = parseInt(value) || 0;
+        const acceptedO = parseInt(newWeights.acceptedO) || 0;
+
+        newWeights.gold = "";
+        newWeights.water = "";
+        newWeights.mora = "";
+        newWeights.wet = "";
+        newWeights.rejected = "";
+
+        if (boxCount === 0) {
+            // reset to original accepted
+            newWeights.accepted = acceptedO.toString();
+            newWeights.normal = acceptedO.toString();
+        } else {
+            // calculate total reduction
+            const reduction = Math.ceil(boxCount * 3.5); // round up to nearest integer
+            const updatedAccepted = Math.max(acceptedO - reduction, 0); // avoid negative values
+
+            newWeights.accepted = updatedAccepted.toString();
+            newWeights.normal = updatedAccepted.toString();
+        }
+
+        setWeights(newWeights);
+    };
+
+
+    const inputValidate =
+        memberDet.id && memberDet.id.trim() !== "" &&
+        (weights.bagCount || weights.boxCount) &&
+        weights.accepted &&
+        weights.normal;
+
+    const handleMiddleConfirm = (weights) => {
+        // --- Validation
+        if (!memberDet.id || memberDet.id.trim() === "") {
+            window.setTimeout(() => alert("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න."), 0);
+            return;
+        }
+        if ((!weights.bagCount || weights.bagCount === "") && (!weights.boxCount || weights.boxCount === "")) {
+            window.setTimeout(() => alert("කරුණාකර ගෝනි හෝ පෙට්ටි ගණන ඇතුළත් කරන්න."), 0);
+            return;
+        }
+        if (!weights.accepted || weights.accepted === "") {
+            window.setTimeout(() => alert("කරුණාකර අදාල දළු බර ඇතුළත් කරන්න."), 0);
+            return;
+        }
+        if (!weights.normal || weights.normal === "") {
+            window.setTimeout(() => alert("සාමාන්‍ය දළු බර ඇතුළත් කරන්න."), 0);
+            return;
+        }
+
+        // --- Create WeightRec object
+        const record = new WeightRec({
+            supervisor: leftForm.selectedOperator,
+            line: leftForm.selectedProcess,
+            memberId: memberDet.id,
+            memberName: memberDet.name,
+            bagCount: parseInt(weights.bagCount) || 0,
+            boxCount: parseInt(weights.boxCount) || 0,
+            acceptedO: parseInt(weights.acceptedO) || 0,
+            goldO: parseInt(weights.goldO) || 0,
+            normalO: parseInt(weights.normalO) || 0,
+            accepted: parseInt(weights.accepted) || 0,
+            gold: parseInt(weights.gold) || 0,
+            normal: parseInt(weights.normal) || 0,
+            subTotal: parseInt(weights.subTotal) || 0,
+            water: parseInt(weights.water) || 0,
+            mora: parseInt(weights.mora) || 0,
+            wet: parseInt(weights.wet) || 0,
+            rejected: parseInt(weights.rejected) || 0,
+            timestamp: new Date().toISOString(),
+        });
+
+        // --- Add to context (and localStorage)
+        addRecord(record);
+
+        // --- Show confirmation alert asynchronously
+        window.setTimeout(() => alert("දළු කිරීම සාර්ථකයි!"), 0);
+
+        setWeights({
+            acceptedO: "",
+            goldO: "",
+            normalO: "",
+            accepted: "",
+            gold: "",
+            normal: "",
+            water: "",
+            mora: "",
+            wet: "",
+            rejected: "",
+            subTotal: "",
+            bagCount: "",
+            boxCount: "",
+        });
+
+        setMemberDet({
+            id: "",
+            name: "",
+        });
+    };
+
+    const handleClear = () => {
+        setWeights({
+            acceptedO: "",
+            goldO: "",
+            normalO: "",
+            accepted: "",
+            gold: "",
+            normal: "",
+            water: "",
+            mora: "",
+            wet: "",
+            rejected: "",
+            subTotal: "",
+            bagCount: "",
+            boxCount: "",
+        });
+
+        setMemberDet({
+            id: "",
+            name: "",
+        });
+    }
+
+
+    const today = new Date().toISOString().split("T")[0]; // "YYYY-MM-DD"
+
+    const filteredRecords = records.filter((r) => {
+        const recordDate = r.timestamp.split("T")[0]; // extract date part
+        const matchesToday = recordDate === today;
+        return matchesToday;
+    });
+
+    const filteredMemberRecords = records.filter((r) => {
+        const recordDate = r.timestamp.split("T")[0]; // extract date part
+        const matchesMember = memberDet.id ? r.memberId.includes(memberDet.id) : false;
+        const matchesToday = recordDate === today;
+        return matchesMember && matchesToday;
+    });
+
+    const sumTable1 = filteredMemberRecords.reduce(
         (acc, cur) => ({
             id: "-",
-            bags: acc.bags + cur.bags,
-            boxes: acc.boxes + cur.boxes,
-            rleaf: acc.rleaf + cur.rleaf,
-            nleaf: acc.nleaf + cur.nleaf,
-            total: acc.total + cur.total,
+            bagCount: acc.bagCount + cur.bagCount,
+            boxCount: acc.boxCount + cur.boxCount,
+            gold: acc.gold + cur.gold,
+            normal: acc.normal + cur.normal,
+            accepted: acc.accepted + cur.accepted,
         }),
-        { id: "-", bags: 0, boxes: 0, rleaf: 0, nleaf: 0, total: 0 }
+        { id: "-", bagCount: 0, boxCount: 0, gold: 0, normal: 0, accepted: 0 }
     );
 
-    const sumTable2 = table2.reduce(
+    const sumTable2 = filteredRecords.reduce(
         (acc, cur) => ({
             id: "-",
-            bags: acc.bags + cur.bags,
-            boxes: acc.boxes + cur.boxes,
-            rleaf: acc.rleaf + cur.rleaf,
-            nleaf: acc.nleaf + cur.nleaf,
-            total: acc.total + cur.total,
+            bagCount: acc.bagCount + cur.bagCount,
+            boxCount: acc.boxCount + cur.boxCount,
+            gold: acc.gold + cur.gold,
+            normal: acc.normal + cur.normal,
+            accepted: acc.accepted + cur.accepted,
         }),
-        { id: "-", bags: 0, boxes: 0, rleaf: 0, nleaf: 0, total: 0 }
+        { id: "-", bagCount: 0, boxCount: 0, gold: 0, normal: 0, accepted: 0 }
     );
 
     return (
@@ -76,41 +453,60 @@ export default function Station1() {
                             <label className="block text-gray-700 font-bold text-lg mt-2 mb-1">
                                 අධීක්ෂණය
                             </label>
+                            {error && <p className="text-red-600 mt-2">{error}</p>}
                             <select
-                                value={selectedOperator}
-                                onChange={(e) => setSelectedOperator(e.target.value)}
+                                name="selectedOperator"
+                                value={leftForm.selectedOperator}
+                                onChange={handleLeftFormChange}
                                 className="w-full border rounded p-2 outline-none"
                             >
-                                <option value="janiru">janiru</option>
-                                <option value="kamal">kamal</option>
-                                <option value="nimal">nimal</option>
+                                <option value=""></option>
+                                {supervisors.map((supervisor, index) => (
+                                    <option key={index} value={supervisor}>{supervisor}</option>
+                                ))}
                             </select>
+
                         </div>
 
                         <div className="px-4">
                             <label className="block text-gray-700 font-bold text-lg mt-2 mb-1">
                                 ප්‍රවාහන මාර්ගය
                             </label>
+                            {error && <p className="text-red-600 mt-2">{error}</p>}
                             <select
-                                value={selectedProcess}
-                                onChange={(e) => setSelectedProcess(e.target.value)}
+                                name="selectedProcess"
+                                value={leftForm.selectedProcess}
+                                onChange={handleLeftFormChange}
                                 className="w-full border rounded p-2 outline-none"
                             >
-                                <option>Colombo</option>
-                                <option>Kandy</option>
-                                <option>Galle</option>
+                                <option value=""></option>
+                                {lines.map((line) => (
+                                    <option key={line.id} value={line.name}>{line.name}</option>
+                                ))}
                             </select>
                         </div>
                     </div>
 
                     <div className="flex flex-col w-full border-2 border-green-500 rounded-xl pt-14 p-6 b-6">
                         <div className="flex flex-row items-end justify-start gap-2 mr-6">
-                            <p className="text-7xl font-bold text-black">23.0</p>
+                            <p className="text-7xl font-bold text-black">{leftForm.weight.toFixed(1)}</p>
                             <p className="text-3xl font-bold text-gray-500">KG</p>
                         </div>
 
-                        <p className="text-[#008000] text-5xl font-bold mt-1">සමබරයි</p>
-                        <button className="bg-gray-400 font-medium px-1 mx-4 py-1 mt-8 ring-2 ring-gray-500 rounded-lg hover:bg-gray-500 transition text-white text-lg">
+                        <p
+                            className={`text-5xl font-bold mt-1 ${leftForm.weightStatus ? "text-[#008000]" : "text-red-600"
+                                }`}
+                        >
+                            {leftForm.weightStatus ? "සමබරයි" : "අසමබරයි"}
+                        </p>
+                        <button
+                            ref={leftConfirmRef}
+                            onClick={handleLeftConfirm}
+                            disabled={!weightValidate}
+                            className={`font-medium px-4 mx-4 py-2 mt-8 rounded-lg transition text-white text-lg ${weightValidate
+                                ? "bg-green-600 hover:bg-green-700 ring-2 ring-green-500"
+                                : "bg-gray-400 ring-2 ring-gray-500 cursor-not-allowed"
+                                }`}>
                             Confirm
                         </button>
                     </div>
@@ -122,7 +518,9 @@ export default function Station1() {
                             <label className="text-lg text-gray-700 font-bold mb-1">සාමාජික අංකය</label>
                             <input
                                 type="text"
-                                value="4"
+                                ref={memberIdRef}
+                                value={memberDet.id}
+                                onChange={handleMemberIdChange}
                                 className="w-36 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
                             />
                         </div>
@@ -139,9 +537,10 @@ export default function Station1() {
 
                         <div className="flex flex-col flex-1">
                             <label className="text-lg text-gray-700 font-bold mb-1">මුලකුරු සමග නම</label>
+                            {memberDet.error && <p className="text-red-600 mt-1">{memberDet.error}</p>}
                             <input
                                 type="text"
-                                value="retre"
+                                value={memberDet.name}
                                 className="w-full h-14 p-2 text-start text-blue-500 font-semibold bg-gray-50 outline-none "
                                 readOnly
                             />
@@ -155,15 +554,18 @@ export default function Station1() {
                             <label className="text-lg text-gray-700 font-bold mb-1">පිළිගත් දළු බර</label>
                             <input
                                 type="text"
-                                value=""
+                                value={weights.accepted}
+                                onChange={(e) => handleMiddleChange("accepted", e.target.value)}
                                 className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                                readOnly
                             />
                         </div>
                         <div className="flex flex-col">
                             <label className="text-lg text-gray-700 font-bold mb-1">රන් දළු බර</label>
                             <input
                                 type="text"
-                                value=""
+                                value={weights.gold}
+                                onChange={(e) => handleMiddleChange("gold", e.target.value)}
                                 className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
                             />
                         </div>
@@ -171,7 +573,7 @@ export default function Station1() {
                             <label className="text-lg text-gray-700 font-bold mb-1">සාමාන්‍ය දළු බර</label>
                             <input
                                 type="text"
-                                value=""
+                                value={weights.normal}
                                 className="w-32 h-16 rounded-xl p-2 text-start text-3xl bg-gray-100 outline-none "
                                 readOnly
                             />
@@ -185,9 +587,12 @@ export default function Station1() {
                         <div className="flex flex-col">
                             <label className="text-lg text-gray-700 font-bold mb-1">ගෝනි ගණන</label>
                             <input
+                                ref={bagCountRef}
                                 type="text"
-                                value=""
-                                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                                value={weights.bagCount}
+                                onChange={(e) => handleBagCount(e.target.value)}
+                                className={`w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none 
+                                    ${weights.boxCount ? "opacity-50 cursor-not-allowed" : ""}`}
                             />
                         </div>
 
@@ -195,7 +600,9 @@ export default function Station1() {
                             <label className="text-lg text-gray-700 font-bold mb-1">වතුරට</label>
                             <input
                                 type="text"
-                                value=""
+                                ref={waterRef}
+                                value={weights.water}
+                                onChange={(e) => handleMiddleChange("water", e.target.value)}
                                 className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
                             />
                         </div>
@@ -203,7 +610,8 @@ export default function Station1() {
                             <label className="text-lg text-gray-700 font-bold mb-1">මෝරපුවට</label>
                             <input
                                 type="text"
-                                value=""
+                                value={weights.mora}
+                                onChange={(e) => handleMiddleChange("mora", e.target.value)}
                                 className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
                             />
                         </div>
@@ -213,15 +621,18 @@ export default function Station1() {
                             <label className="text-lg text-gray-700 font-bold mb-1">පෙට්ටි ගණන</label>
                             <input
                                 type="text"
-                                value=""
-                                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                                value={weights.boxCount}
+                                onChange={(e) => handleBoxCount(e.target.value)}
+                                className={`w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none 
+                                    ${weights.bagCount ? "opacity-50 cursor-not-allowed" : ""}`}
                             />
                         </div>
                         <div className="flex flex-col">
                             <label className="text-lg text-gray-700 font-bold mb-1">තැම්බුණු</label>
                             <input
                                 type="text"
-                                value=""
+                                value={weights.wet}
+                                onChange={(e) => handleMiddleChange("wet", e.target.value)}
                                 className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
                             />
                         </div>
@@ -229,7 +640,8 @@ export default function Station1() {
                             <label className="text-lg text-gray-700 font-bold mb-1">ප්‍රතික්ෂේපිත</label>
                             <input
                                 type="text"
-                                value=""
+                                value={weights.rejected}
+                                onChange={(e) => handleMiddleChange("rejected", e.target.value)}
                                 className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
                             />
                         </div>
@@ -237,10 +649,18 @@ export default function Station1() {
 
                     {/* Buttons */}
                     <div className="flex items-end justify-evenly space-x-2 pt-7">
-                        <button className="w-1/2 bg-gray-400 font-medium text-white px-4 py-2 mx-3 rounded-lg hover:bg-green-600 mb-2">
+                        <button
+                            ref={middleConfirmRef}
+                            onClick={() => handleMiddleConfirm(weights)}
+                            className={`w-1/2  font-medium text-white px-4 py-2 mx-3 rounded-lg  mb-2 outline-none ${inputValidate
+                                ? "bg-green-600 hover:bg-green-700"
+                                : "bg-gray-400 hover:bg-gray-600"
+                                }`}>
                             Confirm
                         </button>
-                        <button className="w-1/2 bg-[#616161] font-medium text-white px-4 py-2 mx-3 rounded-lg hover:bg-gray-800 mb-2">
+                        <button
+                            onClick={() => handleClear()}
+                            className="w-1/2 bg-[#616161] font-medium text-white px-4 py-2 mx-3 rounded-lg hover:bg-gray-800 mb-2">
                             Clear
                         </button>
                     </div>
@@ -271,17 +691,17 @@ export default function Station1() {
                                 </thead>
 
                                 <tbody className="gap-2">
-                                    {table1.map((row) => (
+                                    {filteredMemberRecords.map((row, index) => (
                                         <tr
-                                            key={row.id}
+                                            key={index}
                                             className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300"
                                         >
-                                            <td className="py-2">{row.id}</td>
-                                            <td className="py-2">{row.bags}</td>
-                                            <td className="py-2">{row.boxes}</td>
-                                            <td className="py-2">{row.rleaf}</td>
-                                            <td className="py-2">{row.nleaf}</td>
-                                            <td className="py-2">{row.total}</td>
+                                            <td className="py-2">{index}</td>
+                                            <td className="py-2">{row.bagCount}</td>
+                                            <td className="py-2">{row.boxCount}</td>
+                                            <td className="py-2">{row.gold}</td>
+                                            <td className="py-2">{row.normal}</td>
+                                            <td className="py-2">{row.accepted}</td>
                                         </tr>
                                     ))}
                                     {/* add some bottom padding so rows don't hide behind sticky footer */}
@@ -305,11 +725,11 @@ export default function Station1() {
                                 <tbody>
                                     <tr>
                                         <td className="py-2">-</td>
-                                        <td className="py-2">{sumTable1.bags}</td>
-                                        <td className="py-2">{sumTable1.boxes}</td>
-                                        <td className="py-2">{sumTable1.rleaf}</td>
-                                        <td className="py-2">{sumTable1.nleaf}</td>
-                                        <td className="py-2">{sumTable1.total}</td>
+                                        <td className="py-2">{sumTable1.bagCount}</td>
+                                        <td className="py-2">{sumTable1.boxCount}</td>
+                                        <td className="py-2">{sumTable1.gold}</td>
+                                        <td className="py-2">{sumTable1.normal}</td>
+                                        <td className="py-2">{sumTable1.accepted}</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -339,17 +759,17 @@ export default function Station1() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {table2.map((row) => (
+                                    {filteredRecords.map((row, index) => (
                                         <tr
-                                            key={row.id}
+                                            key={index}
                                             className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300"
                                         >
-                                            <td className="py-2">{row.id}</td>
-                                            <td className="py-2">{row.bags}</td>
-                                            <td className="py-2">{row.boxes}</td>
-                                            <td className="py-2">{row.rleaf}</td>
-                                            <td className="py-2">{row.nleaf}</td>
-                                            <td className="py-2">{row.total}</td>
+                                            <td className="py-2">{row.memberId}</td>
+                                            <td className="py-2">{row.bagCount}</td>
+                                            <td className="py-2">{row.boxCount}</td>
+                                            <td className="py-2">{row.gold}</td>
+                                            <td className="py-2">{row.normal}</td>
+                                            <td className="py-2">{row.accepted}</td>
                                         </tr>
                                     ))}
                                     <tr className="h-12"><td colSpan={6} /></tr>
@@ -372,11 +792,11 @@ export default function Station1() {
                                 <tbody>
                                     <tr>
                                         <td className="py-2">{sumTable2.id}</td>
-                                        <td className="py-2">{sumTable2.bags}</td>
-                                        <td className="py-2">{sumTable2.boxes}</td>
-                                        <td className="py-2">{sumTable2.rleaf}</td>
-                                        <td className="py-2">{sumTable2.nleaf}</td>
-                                        <td className="py-2">{sumTable2.total}</td>
+                                        <td className="py-2">{sumTable2.bagCount}</td>
+                                        <td className="py-2">{sumTable2.boxCount}</td>
+                                        <td className="py-2">{sumTable2.gold}</td>
+                                        <td className="py-2">{sumTable2.normal}</td>
+                                        <td className="py-2">{sumTable2.accepted}</td>
                                     </tr>
                                 </tbody>
                             </table>
