@@ -36,6 +36,7 @@ export default function Station1() {
     const [supervisors, setSupervisors] = useState([]);
     const [error, setError] = useState("");
     const [lines, setLines] = useState([]);
+    const [focusIndex, setFocusIndex] = useState(0);
     const [memberDet, setMemberDet] = useState({
         id: "",
         name: "",
@@ -63,7 +64,6 @@ export default function Station1() {
         middleConfirmRef,
     ];
 
-    const [focusIndex, setFocusIndex] = useState(0);
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -166,31 +166,92 @@ export default function Station1() {
             window.setTimeout(() => alert("කරුණාකර ගෝනි හෝ පෙට්ටි ගණන ඇතුළත් කරන්න."), 0);
             return;
         }
-
         if (value === "" || /^[0-9]+$/.test(value)) {
             setWeights(prev => {
                 let newWeights = { ...prev, [field]: value };
 
-                // Prevent negatives or invalid gold
-                const accepted = num(newWeights.accepted);
-                const gold = num(newWeights.gold);
-                if ([accepted, gold].some(v => v < 0)) return prev;
+                const acceptedO = parseInt(newWeights.acceptedO) || 0;
+                let goldO = parseInt(newWeights.goldO) || 0;
+                const normalO = parseInt(newWeights.normalO) || 0;
+                let accepted = parseInt(newWeights.accepted) || 0;
+                let gold = parseInt(newWeights.gold) || 0;
+                let normal = parseInt(newWeights.normal) || 0;
+                let water = parseInt(newWeights.water) || 0;
+                let mora = parseInt(newWeights.mora) || 0;
+                let wet = parseInt(newWeights.wet) || 0;
+                let rejected = parseInt(newWeights.rejected) || 0;
+                let subTotal = parseInt(newWeights.subTotal) || 0;
+
+                // --- safety guard: no negatives
+                if ([accepted, gold, normal, water, mora, wet, rejected].some(v => v < 0))
+                    return prev;
+
                 if (field === "gold" && gold > accepted) return prev;
 
-                // --- Handle accepted/gold field change
                 if (["accepted", "gold"].includes(field)) {
-                    return handleAcceptedOrGoldChange(newWeights, field);
+                    if (goldO === 0) {
+                        goldO = gold;
+                        newWeights.goldO = gold.toString();
+                    }
+
+                    const newNormal = accepted - gold >= 0 ? accepted - gold : 0;
+                    newWeights.normal = newNormal.toString();
+
+                    newWeights.water = "";
+                    newWeights.mora = "";
+                    newWeights.wet = "";
+                    newWeights.rejected = "";
+
+                    return newWeights;
                 }
 
-                // --- Handle subfield change
                 if (["water", "mora", "wet", "rejected"].includes(field)) {
-                    return handleSubfieldChange(newWeights);
+                    subTotal = water + mora + wet + rejected;
+                    newWeights.subTotal = subTotal.toString();
+
+                    if (subTotal > accepted) return prev;
+
+                    let newNormal = accepted - gold - subTotal;
+                    let overflow = 0;
+
+                    if (newNormal < 0) {
+                        overflow = Math.abs(newNormal);
+                        newNormal = 0;
+                        gold = Math.max(0, gold - overflow);
+                    } else {
+                        const remaining = accepted - subTotal;
+                        const goldUsed = goldO - gold;
+
+                        if (goldUsed > 0) {
+                            const restoreToGold = Math.min(goldUsed, remaining);
+                            gold += restoreToGold;
+                            newNormal = accepted - gold - subTotal;
+                        } else {
+                            newNormal = accepted - gold - subTotal;
+                        }
+                    }
+
+                    if (newNormal < 0) newNormal = 0;
+                    if (gold < 0) gold = 0;
+                    if (subTotal == 0) {
+                        gold = goldO;
+                        newNormal = accepted - gold;
+                    }
+                    if (subTotal + gold + newNormal > accepted) {
+                        const diff = (subTotal + gold + newNormal) - accepted;
+                        if (newNormal >= diff) newNormal -= diff;
+                        else gold = Math.max(0, gold - diff);
+                    }
+
+                    newWeights.normal = newNormal.toString();
+                    newWeights.gold = gold.toString();
                 }
 
                 return newWeights;
             });
         }
     };
+
 
     const handleMemberIdChange = async (e) => {
         const id = e.target.value;

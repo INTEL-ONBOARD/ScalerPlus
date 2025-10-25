@@ -1,13 +1,10 @@
-// --- Helper 1: Safe number parsing
 const num = v => parseInt(v) || 0;
 
-// --- Helper 2: Handle when accepted or gold changes
 const handleAcceptedOrGoldChange = (weights, field) => {
     let accepted = num(weights.accepted);
     let gold = num(weights.gold);
     let goldO = num(weights.goldO);
 
-    // Save original gold if first time
     if (goldO === 0) {
         goldO = gold;
         weights.goldO = gold.toString();
@@ -25,7 +22,6 @@ const handleAcceptedOrGoldChange = (weights, field) => {
     };
 };
 
-// --- Helper 3: Handle subfield recalculations
 const handleSubfieldChange = (weights) => {
     let accepted = num(weights.accepted);
     let gold = num(weights.gold);
