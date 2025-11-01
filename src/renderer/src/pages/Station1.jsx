@@ -15,8 +15,8 @@ export default function Station1() {
     const [leftForm, setLeftForm] = useState({
         selectedOperator: "",
         selectedProcess: "",
-        weight: 51.0,
-        weightStatus: false,
+        weight: 52.8,
+        weightStatus: true,
     });
     const [weights, setWeights] = useState({
         acceptedO: "",
@@ -106,7 +106,7 @@ export default function Station1() {
     }, [leftForm.weight]);
 
     useEffect(() => {
-        //localStorage.removeItem("weightRecords");  DONT REMOVE THIS YET!!
+        //localStorage.removeItem("weightRecords");  //DONT REMOVE THIS YET!!
         const fetchSupervisors = async () => {
             const data = await SupervisorService.getAllSupervisorsAlphebetic();
             if (data.length === 0) {
@@ -145,11 +145,11 @@ export default function Station1() {
         if (!weightValidate) return;
         setWeights({
             ...weights,
-            acceptedO: leftForm.weight.toString(),
+            acceptedO: Math.floor(leftForm.weight).toString(),
             goldO: "0",
-            normalO: leftForm.weight.toString(),
-            accepted: leftForm.weight.toString(),
-            normal: leftForm.weight.toString(),
+            normalO: Math.floor(leftForm.weight).toString(),
+            accepted: Math.floor(leftForm.weight).toString(),
+            normal: Math.floor(leftForm.weight).toString(),
         });
     }
 
@@ -382,13 +382,13 @@ export default function Station1() {
             return;
         }
 
-        // --- Create WeightRec object
         const record = new WeightRec({
             supervisor: leftForm.selectedOperator,
             line: leftForm.selectedProcess,
             memberId: memberDet.id,
             memberName: memberDet.name,
             bagCount: parseInt(weights.bagCount) || 0,
+            bagKg: 0,
             boxCount: parseInt(weights.boxCount) || 0,
             acceptedO: parseInt(weights.acceptedO) || 0,
             goldO: parseInt(weights.goldO) || 0,

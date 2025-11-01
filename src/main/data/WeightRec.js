@@ -5,6 +5,7 @@ export class WeightRec {
         memberId,
         memberName,
         bagCount,
+        bagKg,
         boxCount,
         acceptedO,
         goldO,
@@ -24,6 +25,7 @@ export class WeightRec {
         this.memberId = memberId || "";
         this.memberName = memberName || "";
         this.bagCount = bagCount || 0;
+        this.bagKg = bagKg || 0,
         this.boxCount = boxCount || 0;
         this.acceptedO = acceptedO || 0;
         this.goldO = goldO || 0;
@@ -45,6 +47,7 @@ export class WeightRec {
     getMemberId() { return this.memberId; }
     getMemberName() { return this.memberName; }
     getBagCount() { return this.bagCount; }
+    getBagKg() { return this.bagKg; }
     getBoxCount() { return this.boxCount; }
     getAcceptedO() { return this.acceptedO; }
     getGoldO() { return this.goldO; }
@@ -65,6 +68,7 @@ export class WeightRec {
     setMemberId(val) { this.memberId = val; }
     setMemberName(val) { this.memberName = val; }
     setBagCount(val) { this.bagCount = val; }
+    setBagKg(val) { this.bagKg = val; }
     setBoxCount(val) { this.boxCount = val; }
     setAcceptedO(val) { this.acceptedO = val; }
     setGoldO(val) { this.goldO = val; }
@@ -80,4 +84,4 @@ export class WeightRec {
     setTimestamp(val) { this.timestamp = val; }
 }
 
-export default WeightRec;
+export default WeightRec;7
