@@ -34,6 +34,10 @@ export default function Login() {
         navigate("/station2");
     };
 
+    const handleAdmin = () => {
+        navigate("/admin");
+    };
+
     return (
         <div className="flex flex-col w-full h-screen bg-white">
             <ExitHeader />
@@ -95,7 +99,7 @@ export default function Login() {
                         <button
                             type="button"
                             className="flex items-center justify-center gap-2 bg-[#2ECC71] text-white py-2 rounded-xl hover:bg-green-600 transition"
-                            onClick={handleLogin}
+                            onClick={handleAdmin}
                         >
                             <ArrowRight size={18} className="ml-2" /> ප්‍රධාන පරිපාලක
                         </button>

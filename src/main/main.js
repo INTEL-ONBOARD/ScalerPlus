@@ -35,6 +35,7 @@ function createWindow() {
         width: 900,
         height: 700,
         autoHideMenuBar: true,
+        icon: path.join(__dirname, 'assets', 'teacoop_logo.png'),
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
             contextIsolation: true,

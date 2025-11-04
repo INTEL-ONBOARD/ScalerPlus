@@ -5,7 +5,8 @@ import Login from "./pages/login";
 import CustomerScreen from "./pages/CustomerScreen";
 import Station1 from "./pages/Station1";
 import Station2 from "./pages/Station2";
-import Header from "./components/Header";
+import Settings from './pages/Settings';
+import AdminScreen from './pages/AdminScreen';
 import { WeightProvider } from './contexts/WeightContext';
 
 export default function App() {
@@ -27,6 +28,8 @@ export default function App() {
                     <Route path="/customer" element={<CustomerScreen />} />
                     <Route path="/station1" element={<Station1 />} />
                     <Route path="/station2" element={<Station2 />} />
+                    <Route path="/settings" element={<Settings />} />
+                    <Route path="/admin" element={<AdminScreen />} />
                 </Routes>
             </BrowserRouter>
         </WeightProvider>

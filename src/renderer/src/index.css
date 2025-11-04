@@ -6,6 +6,7 @@
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
@@ -13,4 +14,63 @@
 
 .animate-slow-spin {
   animation: slow-spin 2s linear infinite;
+}
+
+.toggle-checkbox {
+  width: 40px;
+  height: 20px;
+  appearance: none;
+  background-color: #ddd;
+  border-radius: 20px;
+  position: relative;
+  outline: none;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.toggle-checkbox:checked {
+  background-color: #22c55e;
+}
+
+.toggle-checkbox::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.3s;
+}
+
+.toggle-checkbox:checked::before {
+  transform: translateX(20px);
+}
+
+.custom-calendar {
+  background-color: #2DAA44;
+  border: none;
+  color: white;
+  width: 100%;
+}
+
+.custom-calendar button {
+  background-color: transparent !important;
+  color: white !important;
+}
+
+.custom-calendar .react-calendar__tile--now {
+  background: green !important;
+  border-radius: 50%;
+}
+
+.custom-calendar .react-calendar__navigation button {
+  color: white !important;
+  font-weight: bold;
+}
+
+.custom-calendar .react-calendar__tile--active {
+  background: #e74c3c !important;
+  border-radius: 50%;
 }
