@@ -624,18 +624,18 @@ export default function Station2() {
       <ExitHeader />
       <Header />
 
-      <div className="grid grid-cols-[340px_500px_1fr] gap-1 m-9 flex-1 ">
-        <div className="border rounded-xl flex flex-col justify-between bg-gray-50 mb-20">
+      <div className="grid grid-cols-[410px_600px_1fr] gap-1 m-12 flex-1 ">
+        <div className="border rounded-2xl flex flex-col justify-between bg-gray-50 mb-20">
           <div className="mx-5">
             <div className="px-4 mt-6">
-              <label className="block text-gray-700 font-bold text-lg mb-1">
+              <label className="block text-black text-2xl mb-1">
                 දළු කිරීම් නිලධාරී
               </label>
-              <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 font-semibold">pos</p>
+              <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 text-xl font-semibold">pos</p>
             </div>
 
             <div className="px-4">
-              <label className="block text-gray-700 font-bold text-lg mt-2 mb-1">
+              <label className="block text-black text-2xl mt-2 mb-1">
                 අධීක්ෂණය
               </label>
               {error && <p className="text-red-600 mt-2">{error}</p>}
@@ -643,7 +643,7 @@ export default function Station2() {
                 name="selectedOperator"
                 value={leftForm.selectedOperator}
                 onChange={handleLeftFormChange}
-                className="w-full border rounded p-2 outline-none"
+                className="w-full border rounded-xl px-2 py-3 text-xl outline-none"
               >
                 <option value=""></option>
                 {supervisors.map((supervisor, index) => (
@@ -653,7 +653,7 @@ export default function Station2() {
             </div>
 
             <div className="px-4">
-              <label className="block text-gray-700 font-bold text-lg mt-2 mb-1">
+              <label className="block text-black text-2xl mt-2 mb-1">
                 ප්‍රවාහන මාර්ගය
               </label>
               {error && <p className="text-red-600 mt-2">{error}</p>}
@@ -661,7 +661,7 @@ export default function Station2() {
                 name="selectedProcess"
                 value={leftForm.selectedProcess}
                 onChange={handleLeftFormChange}
-                className="w-full border rounded p-2 outline-none"
+                className="w-full border rounded-xl px-2 py-3 text-xl outline-none"
               >
                 <option value=""></option>
                 {lines.map((line) => (
@@ -671,29 +671,29 @@ export default function Station2() {
             </div>
 
             <div className="px-4 mt-4">
-              <label className="block text-gray-700 font-bold text-lg mt-2">
+              <label className="block text-black text-2xl mt-2">
                 ප්‍රවාහන නියෝජිත
               </label>
-              <p className="w-full rounded p-1 bg-gray-50 text-xl ml-2 text-gray-500">පෞද්ගලික ප්‍රවාහනය</p>  {/*පෞද්ගලික ප්‍රවාහනය*/}{/*selectedAgent*/}
+              <p className="w-full rounded-xl p-1 bg-gray-50 text-xl ml-2 text-gray-500">පෞද්ගලික ප්‍රවාහනය</p>  {/*පෞද්ගලික ප්‍රවාහනය*/}{/*selectedAgent*/}
             </div>
 
           </div>
 
-          <div className="flex flex-col w-full border-2 border-green-500 rounded-xl pt-8 p-6 b-6">
+          <div className="flex flex-col w-full border-2 border-green-500 rounded-2xl pt-12 p-6 b-6">
             <div className="flex flex-row items-end justify-start gap-2 mr-6">
-              <p className="text-7xl font-bold text-black">{leftForm.weight.toFixed(1)}</p>
-              <p className="text-3xl font-bold text-gray-500">KG</p>
+              <p className="text-8xl font-bold text-black">{leftForm.weight.toFixed(1)}</p>
+              <p className="text-4xl font-bold text-gray-500">KG</p>
             </div>
 
             <p
-              className={`text-5xl font-bold mt-1 ${leftForm.weightStatus ? "text-[#008000]" : "text-red-600"
+              className={`text-7xl font-bold mt-1 ${leftForm.weightStatus ? "text-[#008000]" : "text-red-600"
                 }`}>{leftForm.weightStatus ? "සමබරයි" : "අසමබරයි"}
             </p>
             <button
               ref={leftConfirmRef}
               onClick={handleLeftConfirm}
               disabled={!weightValidate}
-              className={`font-medium px-1 mx-4 py-1 mt-8 rounded-lg transition text-white text-lg ${weightValidate
+              className={`font-medium px-4 mx-4 py-2 mt-8 rounded-lg transition text-white text-2xl ${weightValidate
                 ? "bg-green-600 hover:bg-green-700 ring-2 ring-green-500"
                 : "bg-gray-400 ring-2 ring-gray-500 cursor-not-allowed"
                 }`}>
@@ -703,36 +703,36 @@ export default function Station2() {
           </div>
         </div>
 
-        <div className="border rounded-xl p-4 bg-gray-50 mx-3 space-y-4 shadow-sm mb-20">
+        <div className="border ring-1 border-gray-500 rounded-xl p-4 bg-gray-50 mx-3 space-y-4 shadow-sm mb-20">
           <div className="flex items-end justify-between gap-3">
             <div className="flex flex-col">
-              <label className="text-lg text-gray-700 font-bold mb-1">සාමාජික අංකය</label>
+              <label className="text-2xl text-black mb-1">සාමාජික අංකය</label>
               <input
                 ref={memberIdRef}
                 type="text"
                 value={memberDet.id}
                 onChange={handleMemberIdChange}
-                className="w-36 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                className="w-40 h-20 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
               />
             </div>
 
             <div className="flex flex-col items-center">
-              <button className="w-12 h-12 flex items-center justify-center bg-green-500 hover:bg-green-600 text-white rounded-lg mb-1">
+              <button className="w-16 h-16 flex items-center justify-center bg-green-500 hover:bg-green-600 text-white rounded-lg mb-1">
                 <img
                   src={qr}
                   alt="Barcode"
-                  className="w-8 h-8"
+                  className="w-10 h-10"
                 />
               </button>
             </div>
 
             <div className="flex flex-col flex-1">
-              <label className="text-lg text-gray-700 font-bold mb-1">මුලකුරු සමග නම</label>
+              <label className="text-2xl text-black mb-1">මුලකුරු සමග නම</label>
               {memberDet.error && <p className="text-red-600 mt-1">{memberDet.error}</p>}
               <input
                 type="text"
                 value={memberDet.name}
-                className="w-full h-14 p-2 text-start text-gray-400 font-semibold bg-gray-50 outline-none "
+                className="w-full h-20 p-2 text-start text-gray-400 font-semibold bg-gray-50 outline-none "
                 readOnly
               />
 
@@ -743,30 +743,30 @@ export default function Station2() {
 
           <div className="flex items-end justify-evenly gap-1">
             <div className="flex flex-col">
-              <label className="text-lg text-gray-700 font-bold mb-1">පිළිගත් දළු බර</label>
+              <label className="text-2xl text-black mb-1">පිළිගත් දළු බර</label>
               <input
                 type="text"
                 value={weights.accepted}
                 onChange={(e) => handleMiddleChange("accepted", e.target.value)}
-                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                className="w-36 h-20 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
               />
             </div>
             <div className="flex flex-col">
-              <label className="text-lg text-gray-700 font-bold mb-1">රන් දළු බර</label>
+              <label className="text-2xl text-black mb-1">රන් දළු බර</label>
               <input
                 type="text"
                 value={weights.gold}
                 onChange={(e) => handleMiddleChange("gold", e.target.value)}
-                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                className="w-36 h-20 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
               />
             </div>
             <div className="flex flex-col">
-              <label className="text-lg text-gray-700 font-bold mb-1">සාමාන්‍ය දළු බර</label>
+              <label className="text-2xl text-black mb-1">සාමාන්‍ය දළු බර</label>
               <input
                 type="text"
                 value={weights.normal}
                 onChange={(e) => handleMiddleChange("normal", e.target.value)}
-                className="w-32 h-16 rounded-xl p-2 text-start text-3xl bg-gray-100 outline-none "
+                className="w-36 h-20 rounded-xl p-2 text-start text-3xl bg-gray-100 outline-none "
                 readOnly
               />
 
@@ -777,70 +777,70 @@ export default function Station2() {
 
           <div className="flex items-end justify-evenly gap-1">
             <div className="flex flex-col">
-              <label className="text-lg text-gray-700 font-bold mb-1">පිලිගත් ගෝනි බර</label>
+              <label className="text-2xl text-black mb-1">පිලිගත් ගෝනි බර</label>
               <input
                 type="text"
                 value={weights.bagKg}
                 onChange={(e) => handleMiddleChange("bagKg", e.target.value)}
-                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                className="w-36 h-20 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
               />
             </div>
 
             <div className="flex flex-col">
-              <label className="text-lg text-gray-700 font-bold mb-1">වතුරට(KG)</label>
+              <label className="text-2xl text-black mb-1">වතුරට(KG)</label>
               <input
                 ref={waterRef}
                 type="text"
                 value={weights.water}
                 onChange={(e) => handleMiddleChange("water", e.target.value)}
-                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                className="w-36 h-20 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
               />
             </div>
             <div className="flex flex-col">
-              <label className="text-lg text-gray-700 font-bold mb-1">මෝරපුවට(KG)</label>
+              <label className="text-2xl text-black mb-1">මෝරපුවට(KG)</label>
               <input
                 type="text"
                 value={weights.mora}
                 onChange={(e) => handleMiddleChange("mora", e.target.value)}
-                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                className="w-36 h-20 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
               />
             </div>
           </div>
           <div className="flex items-end justify-evenly gap-1">
             <div className="flex flex-col">
-              <label className="text-lg text-gray-700 font-bold mb-1">ගෝනි ගණන</label>
+              <label className="text-2xl text-black mb-1">ගෝනි ගණන</label>
               <input
                 type="text"
                 value={weights.bagCount}
-                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                className="w-36 h-20 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
               />
             </div>
-            <div className="flex flex-col">
-              <label className="text-lg text-gray-700 font-bold mb-1">තැම්බුණු(KG)</label>
+            <div className="flex flex-col ml-6">
+              <label className="text-2xl text-black mb-1">තැම්බුණු(KG)</label>
               <input
                 type="text"
                 value={weights.wet}
                 onChange={(e) => handleMiddleChange("wet", e.target.value)}
-                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                className="w-36 h-20 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
               />
             </div>
             <div className="flex flex-col">
-              <label className="text-lg text-gray-700 font-bold mb-1">ප්‍රතික්ෂේපිත(KG)</label>
+              <label className="text-2xl text-black mb-1">ප්‍රතික්ෂේපිත(KG)</label>
               <input
                 type="text"
                 value={weights.rejected}
                 onChange={(e) => handleMiddleChange("rejected", e.target.value)}
-                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                className="w-36 h-20 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
               />
             </div>
           </div>
 
           {/* Buttons */}
-          <div className="flex items-end justify-evenly space-x-2 pt-5">
+          <div className="flex items-end justify-evenly space-x-2 pt-14">
             <button
               ref={middleConfirmRef}
               onClick={() => handleMiddleConfirm(weights)}
-              className={`w-1/3 font-medium text-white px-4 py-2 rounded-lg mb-2 outline-none ${confirmValidate
+              className={`w-1/3 font-medium text-white text-2xl px-4 py-2 rounded-lg mb-2 outline-none ${confirmValidate
                 ? "bg-green-600 hover:bg-green-700"
                 : "bg-gray-400 hover:bg-gray-600"
                 }`}>
@@ -849,7 +849,7 @@ export default function Station2() {
             <button
               ref={addRef}
               onClick={() => handleAdd(weights)}
-              className={`w-1/3 font-medium text-white px-4 py-2 rounded-lg mb-2 outline-none ${inputValidate
+              className={`w-1/3 font-medium text-white text-2xl px-4 py-2 rounded-lg mb-2 outline-none ${inputValidate
                 ? "bg-[#E1702F] hover:bg-orange-600"
                 : "bg-gray-400 hover:bg-gray-600"
                 }`}>
@@ -857,7 +857,7 @@ export default function Station2() {
             </button>
             <button
               onClick={() => handleClear()}
-              className="w-1/3 bg-[#616161] font-medium text-white px-4 py-2 rounded-lg hover:bg-gray-800 mb-2">
+              className="w-1/3 bg-[#616161] font-medium text-white text-2xl px-4 py-2 rounded-lg hover:bg-gray-800 mb-2">
               Clear
             </button>
           </div>
@@ -866,7 +866,7 @@ export default function Station2() {
         <div className="flex flex-col space-y-4 mb-20">
           <div className="border rounded-xl p-3 bg-gray-50 w-full h-52 relative">
             <div className="h-full overflow-y-auto">
-              <table className="w-full text-sm text-center border-separate border-spacing-y-2 table-fixed">
+              <table className="w-full text-lg text-center border-separate border-spacing-y-2 table-fixed">
                 <colgroup>
                   <col style={{ width: "20%" }} />
                   <col style={{ width: "20%" }} />
@@ -876,7 +876,7 @@ export default function Station2() {
                 </colgroup>
 
                 <thead className="sticky top-0 bg-gray-50 z-20">
-                  <tr className="text-xs text-gray-700 font-semibold border-b">
+                  <tr className="text-sm text-black font-semibold border-b">
                     <th className="py-2">වාර අංකය</th>
                     <th className="py-2">ගෝනි බර(KG)</th>
                     <th className="py-2">මුළු දළු බර(KG)</th>
@@ -888,7 +888,7 @@ export default function Station2() {
                   {memberRecords.map((row, index) => (
                     <tr
                       key={index}
-                      className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300"
+                      className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300 py-1"
                     >
                       <td className="py-2">{index + 1}</td>
                       <td className="py-2">{row.bagKg}</td>
@@ -902,39 +902,13 @@ export default function Station2() {
                 </tbody>
               </table>
             </div>
-
-            {/* Fixed bottom total row */}
-            {/**
-            <div className="absolute left-0 right-0 bottom-0 z-30 p-3 rounded-xl">
-              <table className="w-full text-sm text-center text-blue-600 border-collapse table-fixed shadow-md rounded-lg bg-gray-400 font-semibold">
-                <colgroup>
-                  //same widths as above
-                  <col style={{ width: "20%" }} />
-                  <col style={{ width: "20%" }} />
-                  <col style={{ width: "20%" }} />
-                  <col style={{ width: "20%" }} />
-                  <col style={{ width: "20%" }} />
-                </colgroup>
-
-                <tbody>
-                  <tr>
-                    <td className="py-2">{sumTable1.id}</td>
-                    <td className="py-2">{sumTable1.bagKg}</td>
-                    <td className="py-2">{sumTable1.accepted}</td>
-                    <td className="py-2">{sumTable1.gold}</td>
-                    <td className="py-2">{sumTable1.normal}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-             */}
           </div>
 
 
           <div className="border rounded-xl p-3 bg-gray-50 w-full h-60 flex flex-1 flex-col overflow-y-auto">
-            <table className="w-full text-sm text-center border-separate border-spacing-y-2 table-fixed">
+            <table className="w-full text-lg text-center border-separate border-spacing-y-2 table-fixed">
               <thead className="sticky top-0 bg-gray-50 shadow-sm">
-                <tr className="text-xs text-gray-700 font-semibold border-b">
+                <tr className="text-sm text-black font-semibold border-b">
                   <th className="py-2">සාමාජික අංකය</th>
                   <th className="py-2">නම</th>
                   <th className="py-2">ගෝනි ගණන(n)</th>
@@ -948,7 +922,7 @@ export default function Station2() {
                 {memberSummary.map((row) => (
                   <tr
                     key={row.memberId}
-                    className="bg-[#D8FFD3] hover:bg-green-200 text-blue-600 shadow-md rounded-2xl border border-gray-300"
+                    className="bg-[#D8FFD3] hover:bg-green-200 text-blue-600 shadow-md rounded-2xl border border-gray-300 py-1"
                   >
                     <td className="py-2">{row.memberId}</td>
                     <td className="py-2">{row.memberName}</td>
@@ -962,8 +936,8 @@ export default function Station2() {
               </tbody>
             </table>
           </div>
-          <div className="border rounded-xl p-3 bg-gray-50 w-full h-20 flex flex-raw items-center justify-end">
-            <button className="w-1/3 bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 mb-2">
+          <div className="border rounded-xl p-2 bg-gray-50 w-full h-20 flex flex-raw items-center justify-end">
+            <button className="w-1/3 bg-green-500 text-white text-2xl px-4 py-2 rounded-lg hover:bg-green-600 mb-2 mr-1">
               ප්‍රවාහන මාර්ග වාර්ථාව
             </button>
           </div>

@@ -10,11 +10,11 @@ export default function ExitHeader(){
   };
 
   return (
-    <div className="w-full flex justify-end items-center p-2">
+    <div className="w-full flex justify-end items-center p-3">
       <img
         src={exitIcon}
         alt="Exit"
-        className="w-5 h-5 cursor-pointer hover:opacity-80 transition"
+        className="w-7 h-7 cursor-pointer hover:opacity-80 transition"
         onClick={handleExit}
       />
     </div>
