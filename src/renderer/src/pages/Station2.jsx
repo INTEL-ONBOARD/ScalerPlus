@@ -5,6 +5,7 @@ import qr from "../assets/qr_icon.png";
 import SupervisorService from "../../../main/services/SupervisorService";
 import LineService from "../../../main/services/LineService";
 import MemberService from "../../../main/services/MemberService";
+import CustomAlert from "../components/CustomAlert";
 import { WeightRec } from "../../../main/data/WeightRec";
 import { WeightContext } from "../contexts/WeightContext";
 
@@ -45,7 +46,7 @@ export default function Station2() {
   });
   const [memberSummary, setMemberSummary] = useState([]);
   const [memberRecords, setMemberRecords] = useState([]);
-
+  const [alertMessage, setAlertMessage] = useState("");
   const [focusIndex, setFocusIndex] = useState(0);
 
   const leftConfirmRef = useRef(null);
@@ -318,15 +319,15 @@ export default function Station2() {
 
   const handleMiddleChange = (field, value) => {
     if (!memberDet.id || memberDet.id.trim() === "") {
-      window.setTimeout(() => alert("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න."), 0);
+      setAlertMessage("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
       return;
     }
     if (!weights.bagCount || weights.bagCount === "") {
-      window.setTimeout(() => alert("කරුණාකර ගෝනි ගණන ඇතුළත් කරන්න."), 0);
+      setAlertMessage("කරුණාකර ගෝනි ගණන ඇතුළත් කරන්න.");
       return;
     }
     if (!weights.bagKg || weights.bagKg === "") {
-      window.setTimeout(() => alert("කරුණාකර ගෝනි බර ඇතුළත් කරන්න."), 0);
+      setAlertMessage("කරුණාකර ගෝනි බර ඇතුළත් කරන්න.");
       return;
     }
     if (value === "" || /^[0-9]+$/.test(value)) {
@@ -441,11 +442,11 @@ export default function Station2() {
   const handleAdd = (weights) => {
     // --- Validation
     if (!memberDet.id || memberDet.id.trim() === "") {
-      window.setTimeout(() => alert("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න."), 0);
+      setAlertMessage("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
       return;
     }
     if (!weights.bagKg || weights.bagKg === "") {
-      window.setTimeout(() => alert("කරුණාකර ගෝනි බර ඇතුළත් කරන්න."), 0);
+      setAlertMessage("කරුණාකර ගෝනි බර ඇතුළත් කරන්න.");
       return;
     }
 
@@ -481,7 +482,7 @@ export default function Station2() {
   const handleMiddleConfirm = (weights) => {
     // --- Validation
     if (!memberDet.id || memberDet.id.trim() === "") {
-      window.setTimeout(() => alert("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න."), 0);
+      setAlertMessage("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
       return;
     }
 
@@ -516,8 +517,7 @@ export default function Station2() {
     addBagRecord(record);
     //console.log(record);
 
-    // --- Show confirmation alert asynchronously
-    window.setTimeout(() => alert("ගෝනි කිරීම සාර්ථකයි!"), 0);
+    setAlertMessage("ගෝනි කිරීම සාර්ථකයි!");
     setMemberRecords([]);
     setMemberSummary(prev =>
       prev.filter(r => r.memberId !== memberDet.id)
@@ -943,6 +943,7 @@ export default function Station2() {
           </div>
         </div>
       </div>
+      <CustomAlert message={alertMessage} onClose={() => setAlertMessage("")} />
     </div >
   );
 };

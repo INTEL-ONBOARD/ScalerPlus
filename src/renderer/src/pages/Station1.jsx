@@ -5,6 +5,7 @@ import qr from "../assets/qr_icon.png";
 import SupervisorService from "../../../main/services/SupervisorService";
 import LineService from "../../../main/services/LineService";
 import MemberService from "../../../main/services/MemberService";
+import CustomAlert from "../components/CustomAlert";
 import { num, handleAcceptedOrGoldChange, handleSubfieldChange } from "../../../main/utils/WeightUtil";
 import { WeightRec } from "../../../main/data/WeightRec";
 import { WeightContext } from "../contexts/WeightContext";
@@ -37,6 +38,7 @@ export default function Station1() {
     const [error, setError] = useState("");
     const [lines, setLines] = useState([]);
     const [focusIndex, setFocusIndex] = useState(0);
+    const [alertMessage, setAlertMessage] = useState("");
     const [memberDet, setMemberDet] = useState({
         id: "",
         name: "",
@@ -155,15 +157,15 @@ export default function Station1() {
 
     const handleMiddleChange = (field, value) => {
         if (!weights.acceptedO || weights.acceptedO.trim() === "") {
-            window.setTimeout(() => alert("කරුණාකර අදාල දළු බර ඇතුළත් කරන්න."), 0);
+            setAlertMessage("කරුණාකර අදාල දළු බර ඇතුළත් කරන්න.");
             return;
         }
         if (!memberDet.id || memberDet.id.trim() === "") {
-            window.setTimeout(() => alert("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න."), 0);
+            setAlertMessage("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
             return;
         }
         if ((!weights.bagCount || weights.bagCount === "") && (!weights.boxCount || weights.boxCount === "")) {
-            window.setTimeout(() => alert("කරුණාකර ගෝනි හෝ පෙට්ටි ගණන ඇතුළත් කරන්න."), 0);
+            setAlertMessage("කරුණාකර ගෝනි හෝ පෙට්ටි ගණන ඇතුළත් කරන්න.");
             return;
         }
         if (value === "" || /^[0-9]+$/.test(value)) {
@@ -292,7 +294,7 @@ export default function Station1() {
         let newWeights = { ...weights, bagCount: value };
 
         if (!memberDet.id || memberDet.id.trim() === "") {
-            alert("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
+            setAlertMessage("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
             return;
         }
 
@@ -327,7 +329,7 @@ export default function Station1() {
         let newWeights = { ...weights, boxCount: value };
 
         if (!memberDet.id || memberDet.id.trim() === "") {
-            alert("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
+            setAlertMessage("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
             return;
         }
 
@@ -366,19 +368,19 @@ export default function Station1() {
     const handleMiddleConfirm = (weights) => {
         // --- Validation
         if (!memberDet.id || memberDet.id.trim() === "") {
-            window.setTimeout(() => alert("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න."), 0);
+            setAlertMessage("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
             return;
         }
         if ((!weights.bagCount || weights.bagCount === "") && (!weights.boxCount || weights.boxCount === "")) {
-            window.setTimeout(() => alert("කරුණාකර ගෝනි හෝ පෙට්ටි ගණන ඇතුළත් කරන්න."), 0);
+            setAlertMessage("කරුණාකර ගෝනි හෝ පෙට්ටි ගණන ඇතුළත් කරන්න.");
             return;
         }
         if (!weights.accepted || weights.accepted === "") {
-            window.setTimeout(() => alert("කරුණාකර අදාල දළු බර ඇතුළත් කරන්න."), 0);
+            setAlertMessage("කරුණාකර අදාල දළු බර ඇතුළත් කරන්න.");
             return;
         }
         if (!weights.normal || weights.normal === "") {
-            window.setTimeout(() => alert("සාමාන්‍ය දළු බර ඇතුළත් කරන්න."), 0);
+            setAlertMessage("සාමාන්‍ය දළු බර ඇතුළත් කරන්න.");
             return;
         }
 
@@ -406,9 +408,7 @@ export default function Station1() {
 
         // --- Add to context (and localStorage)
         addRecord(record);
-
-        // --- Show confirmation alert asynchronously
-        window.setTimeout(() => alert("දළු කිරීම සාර්ථකයි!"), 0);
+        setAlertMessage("දළු කිරීම සාර්ථකයි!");
 
         setWeights({
             acceptedO: "",
@@ -865,6 +865,7 @@ export default function Station1() {
                     </div>
                 </div>
             </div>
+            <CustomAlert message={alertMessage} onClose={() => setAlertMessage("")} />
         </div >
     );
 };
