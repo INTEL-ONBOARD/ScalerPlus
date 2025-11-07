@@ -2,7 +2,6 @@ import React, { useRef, useState, useEffect, useContext } from "react";
 import ExitHeader from "../components/ExitHeader";
 import Header from "../components/Header";
 import qr from "../assets/qr_icon.png";
-import SupervisorService from "../../../main/services/SupervisorService";
 import LineService from "../../../main/services/LineService";
 import MemberService from "../../../main/services/MemberService";
 import CustomAlert from "../components/CustomAlert";
@@ -114,7 +113,7 @@ export default function Station2() {
   useEffect(() => {
     //localStorage.removeItem("bagRecords");  //DONT REMOVE THIS YET!!
     const fetchSupervisors = async () => {
-      const data = await SupervisorService.getAllSupervisorsAlphebetic();
+      const data = await MemberService.getAllMemberNAmes();
       if (data.length === 0) {
         setError("No supervisors found or an error occurred.");
       }
@@ -137,14 +136,6 @@ export default function Station2() {
   const today = new Date().toISOString().split("T")[0]; // "YYYY-MM-DD"
 
   useEffect(() => {
-    {/** 
-      setLeftForm(prev => ({
-      ...prev,
-      selectedAgent: selectedProcess.agent
-    }));
-      */}
-
-
 
     const Data = storedData.filter(
       (item) =>
@@ -257,11 +248,11 @@ export default function Station2() {
       return;
     }
     try {
-      const member = await MemberService.getMemberNameById(Number(id));
-      if (member) {
+      const name = await MemberService.getMemberNameById(Number(id));
+      if (name) {
         setMemberDet(prev => ({
           ...prev,
-          name: member.name,
+          name: name,
         }));
 
         const Data = storedData.filter((item) =>
@@ -665,7 +656,7 @@ export default function Station2() {
               >
                 <option value=""></option>
                 {lines.map((line) => (
-                  <option key={line.id} value={line.name}>{line.name}</option>
+                  <option key={line.id} value={line.line_name}>{line.line_name}</option>
                 ))}
               </select>
             </div>
@@ -674,7 +665,9 @@ export default function Station2() {
               <label className="block text-black text-2xl mt-2">
                 ප්‍රවාහන නියෝජිත
               </label>
-              <p className="w-full rounded-xl p-1 bg-gray-50 text-xl ml-2 text-gray-500">පෞද්ගලික ප්‍රවාහනය</p>  {/*පෞද්ගලික ප්‍රවාහනය*/}{/*selectedAgent*/}
+              <p className="w-full rounded-xl p-1 bg-gray-50 text-xl ml-2 text-gray-500">
+                {lines.find(line => line.line_name === leftForm.selectedProcess)?.line_master || "පෞද්ගලික ප්‍රවාහනය"}
+              </p>  {/*පෞද්ගලික ප්‍රවාහනය*/}{/*selectedAgent*/}
             </div>
 
           </div>
@@ -732,7 +725,7 @@ export default function Station2() {
               <input
                 type="text"
                 value={memberDet.name}
-                className="w-full h-20 p-2 text-start text-gray-400 font-semibold bg-gray-50 outline-none "
+                className="w-full h-20 p-2 text-start text-gray-400 font-semibold text-xl bg-gray-50 outline-none "
                 readOnly
               />
 

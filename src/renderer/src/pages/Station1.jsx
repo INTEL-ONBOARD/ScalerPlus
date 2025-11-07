@@ -2,7 +2,6 @@ import React, { useRef, useState, useEffect, useContext } from "react";
 import ExitHeader from "../components/ExitHeader";
 import Header from "../components/Header";
 import qr from "../assets/qr_icon.png";
-import SupervisorService from "../../../main/services/SupervisorService";
 import LineService from "../../../main/services/LineService";
 import MemberService from "../../../main/services/MemberService";
 import CustomAlert from "../components/CustomAlert";
@@ -110,7 +109,7 @@ export default function Station1() {
     useEffect(() => {
         //localStorage.removeItem("weightRecords");  //DONT REMOVE THIS YET!!
         const fetchSupervisors = async () => {
-            const data = await SupervisorService.getAllSupervisorsAlphebetic();
+            const data = await MemberService.getAllMemberNAmes();
             if (data.length === 0) {
                 setError("No supervisors found or an error occurred.");
             }
@@ -266,11 +265,11 @@ export default function Station1() {
 
         if (!id) return;
         try {
-            const member = await MemberService.getMemberNameById(Number(id));
-            if (member) {
+            const name = await MemberService.getMemberNameById(Number(id));
+            if (name) {
                 setMemberDet(prev => ({
                     ...prev,
-                    name: member.name,
+                    name: name,
                 }));
             }
             else {
@@ -542,7 +541,7 @@ export default function Station1() {
                             >
                                 <option value=""></option>
                                 {lines.map((line) => (
-                                    <option key={line.id} value={line.name}>{line.name}</option>
+                                    <option key={line.id} value={line.line_name}>{line.line_name}</option>
                                 ))}
                             </select>
                         </div>
