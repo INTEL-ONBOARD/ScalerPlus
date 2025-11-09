@@ -71,6 +71,32 @@ export default function Station2() {
     memberIdRef,
   ];
 
+  useEffect(() => {
+    const eventSource = new EventSource("http://localhost:5000/api/weight/stream");
+
+    eventSource.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        const numericWeight = parseFloat(data.value.replace("kg", "")) || 0;
+        const stable = data.stable === "true";
+
+        setLeftForm(prev => ({
+          ...prev,
+          weight: numericWeight,
+          weightStatus: stable,
+        }));
+      } catch (err) {
+        console.error("Error parsing SSE data:", err);
+      }
+    };
+
+    eventSource.onerror = (err) => {
+      console.error("SSE error:", err);
+      eventSource.close();
+    };
+
+    return () => eventSource.close();
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -103,13 +129,6 @@ export default function Station2() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [focusIndex]);
-
-  useEffect(() => {
-    setLeftForm(prev => ({
-      ...prev,
-      weightStatus: false
-    }));
-  }, [leftForm.weight]);
 
   useEffect(() => {
     //localStorage.removeItem("bagRecords");  //DONT REMOVE THIS YET!!
@@ -217,8 +236,8 @@ export default function Station2() {
   const weightValidate =
     leftForm.selectedOperator !== "" &&
     leftForm.selectedProcess !== "" &&
-    leftForm.weight > 0;
-  leftForm.weightStatus = true;
+    leftForm.weight > 0 &&
+    leftForm.weightStatus == true;
 
   const handleLeftConfirm = () => {
     if (!weightValidate) return;
@@ -645,25 +664,25 @@ export default function Station2() {
   };
 
   const handleGenerate = async () => {
-  const data = {
-    createdAt: new Date().toISOString(),
-    transportlinename: leftForm.selectedProcess,
+    const data = {
+      createdAt: new Date().toISOString(),
+      transportlinename: leftForm.selectedProcess,
+    };
+    //console.log(data);
+
+    const res = await fetch("http://localhost:5000/generatelinereport", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+
+    const result = await res.json();
+    if (result.success) {
+      window.open(`http://localhost:5000/${result.file}`, "_blank");
+    } else {
+      setAlertMessage("Error generating report: " + result.message);
+    }
   };
-  //console.log(data);
-
-  const res = await fetch("http://localhost:5000/generatelinereport", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-
-  const result = await res.json();
-  if (result.success) {
-    window.open(`http://localhost:5000/${result.file}`, "_blank");
-  } else {
-    setAlertMessage("Error generating report: " + result.message);
-  }
-};
 
 
   const filteredMemberRecords = memberRecords.filter((r) => {

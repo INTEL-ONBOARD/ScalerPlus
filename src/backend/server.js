@@ -11,6 +11,7 @@ import { login } from "./controller/AuthController.js";
 import { startSyncJob } from "./service/SyncService.js";
 import { generateLineReport } from "./controller/LineReportController.js";
 import { generateDailyReport } from "./controller/DailyReportController.js";
+import weightController from "./controller/WeightController.js";
 import path from "path";
 
 dotenv.config();
@@ -37,6 +38,8 @@ app.use("/api/combinedleaf", combinedleafRoutes);
 app.use("/api/members", memberRoutes);
 app.use("/api/lines", lineRoutes);
 app.post("/api/login", login);
+
+app.get("/api/weight/stream", weightController.streamWeight.bind(weightController));
 
 app.post("/generatelinereport", generateLineReport);
 app.post("/generatedailyreport", generateDailyReport);

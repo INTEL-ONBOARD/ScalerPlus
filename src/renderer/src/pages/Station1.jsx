@@ -17,7 +17,7 @@ export default function Station1() {
         selectedOperator: "",
         selectedProcess: "",
         weight: 52.8,
-        weightStatus: true,
+        weightStatus: undefined,
     });
     const [weights, setWeights] = useState({
         acceptedO: "",
@@ -67,6 +67,33 @@ export default function Station1() {
         middleConfirmRef,
     ];
 
+    useEffect(() => {
+        const eventSource = new EventSource("http://localhost:5000/api/weight/stream");
+
+        eventSource.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                const numericWeight = parseFloat(data.value.replace("kg", "")) || 0;
+                const stable = data.stable === "true";
+
+                setLeftForm(prev => ({
+                    ...prev,
+                    weight: numericWeight,
+                    weightStatus: stable,
+                }));
+            } catch (err) {
+                console.error("Error parsing SSE data:", err);
+            }
+        };
+
+        eventSource.onerror = (err) => {
+            console.error("SSE error:", err);
+            eventSource.close();
+        };
+
+        return () => eventSource.close();
+    }, []);
+
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -99,14 +126,6 @@ export default function Station1() {
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [focusIndex]);
-
-
-    useEffect(() => {
-        setLeftForm(prev => ({
-            ...prev,
-            weightStatus: false
-        }));
-    }, [leftForm.weight]);
 
     useEffect(() => {
         const fetchSupervisors = async () => {
@@ -155,8 +174,8 @@ export default function Station1() {
     const weightValidate =
         leftForm.selectedOperator !== "" &&
         leftForm.selectedProcess !== "" &&
-        leftForm.weight > 0;
-    leftForm.weightStatus = true;
+        leftForm.weight > 0 &&
+        leftForm.weightStatus == true;
 
     const handleLeftConfirm = () => {
         if (!weightValidate) return;
