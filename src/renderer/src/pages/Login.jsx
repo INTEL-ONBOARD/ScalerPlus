@@ -1,41 +1,75 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import { Eye, EyeOff, ArrowRight } from "lucide-react";
 import logo from "../assets/teacoop_logo.png";
 import ExitHeader from "../components/ExitHeader";
+import CustomAlert from "../components/CustomAlert";
 
 export default function Login() {
     const [showPassword, setShowPassword] = useState(false);
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
+    const [alertMessage, setAlertMessage] = useState("");
     const navigate = useNavigate();
 
-    const handleLogin = () => {
+
+    const handleSec1 = async () => {
         if (!username || !password) {
-            alert("කරුණාකර නිවැරදි තොරතුරු ඇතුලත් කරන්න");
+            setAlertMessage("කරුණාකර නිවැරදි තොරතුරු ඇතුලත් කරන්න");
             return;
         }
+        try {
+            const res = await axios.post("http://localhost:5000/api/login", { username, password });
 
-        if (username === "admin" && password === "1234") {
-            alert("ඇතුල් වීම සාර්ථකයි!");
-            window.open("/customer", "_blank");
-        } else {
-            alert("පරිශීලක නාමය හෝ මුරපදය වැරදියි!");
+            if (res.data.success) {
+                setAlertMessage("ඇතුල් වීම සාර්ථකයි!");
+                //console.log("teacoopToken", res.data.token);
+                navigate("/station1");
+                window.open("/customer", "_blank");
+            }
+        } catch (err) {
+            setAlertMessage(err.response?.data?.message || "Login failed");
         }
-        
+
     };
 
-    const handleSec1 = () => {
-        navigate("/station1");
-        window.open("/customer", "_blank");
+    const handleSec2 = async () => {
+        if (!username || !password) {
+            setAlertMessage("කරුණාකර නිවැරදි තොරතුරු ඇතුලත් කරන්න");
+            return;
+        }
+        try {
+            const res = await axios.post("http://localhost:5000/api/login", { username, password });
+
+            if (res.data.success) {
+                setAlertMessage("ඇතුල් වීම සාර්ථකයි!");
+                //console.log("teacoopToken", res.data.token);
+                navigate("/station2");
+            }
+        } catch (err) {
+            setAlertMessage(err.response?.data?.message || "Login failed");
+        }
+
     };
 
-    const handleSec2 = () => {
-        navigate("/station2");
-    };
+    const handleAdmin = async () => {
+        if (!username || !password) {
+            setAlertMessage("කරුණාකර නිවැරදි තොරතුරු ඇතුලත් කරන්න");
+            return;
+        }
+        try {
+            const res = await axios.post("http://localhost:5000/api/login", { username, password });
 
-    const handleAdmin = () => {
-        navigate("/admin");
+            if (res.data.success) {
+                setAlertMessage("ඇතුල් වීම සාර්ථකයි!");
+                //console.log("teacoopToken", res.data.token);
+                navigate("/admin");
+            }
+        } catch (err) {
+            setAlertMessage(err.response?.data?.message || "Login failed");
+        }
+
     };
 
     return (
@@ -110,6 +144,7 @@ export default function Login() {
                     Update
                 </button>
             </div>
+            <CustomAlert message={alertMessage} onClose={() => setAlertMessage("")} />
         </div>
     );
 }

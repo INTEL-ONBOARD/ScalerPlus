@@ -4,7 +4,7 @@
     "private": true,
     "main": "src/main/main.js",
     "scripts": {
-        "dev": "concurrently \"cross-env VITE_PORT=5173 vite --port 5173\" \"wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .\"",
+        "dev": "concurrently -n BACKEND,FRONTEND,ELECTRON -c red,blue,green \"npm run dev --prefix src/backend\" \"cross-env VITE_PORT=5173 vite --port 5173\" \"wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .\"",
         "build": "vite build && vite build --ssr && electron-builder",
         "start": "electron .",
         "postinstall": "electron-builder install-app-deps || true"
@@ -20,7 +20,7 @@
     "devDependencies": {
         "@vitejs/plugin-react": "^4.2.0",
         "autoprefixer": "^10.4.21",
-        "concurrently": "^8.2.0",
+        "concurrently": "^8.2.2",
         "cross-env": "^10.1.0",
         "electron": "^26.1.0",
         "electron-builder": "^24.7.0",

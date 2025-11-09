@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useContext } from "react";
+import axios from "axios";
 import ExitHeader from "../components/ExitHeader";
 import Header from "../components/Header";
 import qr from "../assets/qr_icon.png";
@@ -10,7 +11,7 @@ import { WeightRec } from "../../../main/data/WeightRec";
 import { WeightContext } from "../contexts/WeightContext";
 
 export default function Station1() {
-    const { records, addRecord } = useContext(WeightContext);
+    const [records, setRecords] = useState([]);
 
     const [leftForm, setLeftForm] = useState({
         selectedOperator: "",
@@ -37,6 +38,7 @@ export default function Station1() {
     const [error, setError] = useState("");
     const [lines, setLines] = useState([]);
     const [focusIndex, setFocusIndex] = useState(0);
+    const [recordsChanged, setRecordsChanged] = useState(false);
     const [alertMessage, setAlertMessage] = useState("");
     const [memberDet, setMemberDet] = useState({
         id: "",
@@ -107,7 +109,6 @@ export default function Station1() {
     }, [leftForm.weight]);
 
     useEffect(() => {
-        //localStorage.removeItem("weightRecords");  //DONT REMOVE THIS YET!!
         const fetchSupervisors = async () => {
             const data = await MemberService.getAllMemberNAmes();
             if (data.length === 0) {
@@ -127,6 +128,21 @@ export default function Station1() {
         fetchSupervisors();
         fetchLines();
     }, []);
+
+    useEffect(() => {
+        const fetchRecords = async () => {
+            try {
+                const res = await axios.get("http://localhost:5000/api/station1/");
+                if (res.data.success) {
+                    setRecords(res.data.data);
+                }
+            } catch (err) {
+                console.error("Error fetching records:", err);
+            }
+        };
+
+        fetchRecords();
+    }, [recordsChanged]);
 
     const handleLeftFormChange = (e) => {
         const { name, value } = e.target;
@@ -364,7 +380,7 @@ export default function Station1() {
         weights.accepted &&
         weights.normal;
 
-    const handleMiddleConfirm = (weights) => {
+    const handleMiddleConfirm = async (weights) => {
         // --- Validation
         if (!memberDet.id || memberDet.id.trim() === "") {
             setAlertMessage("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
@@ -383,31 +399,44 @@ export default function Station1() {
             return;
         }
 
-        const record = new WeightRec({
+        const record = {
+            leaf_handover_date: new Date().toISOString(),
+            factory: leftForm.selectedFactory || "",
+            transportlinename: leftForm.selectedProcess,
+            transportagent: leftForm.selectedOperator,
+            leaf_weight_officer: leftForm.selectedOperator,
             supervisor: leftForm.selectedOperator,
-            line: leftForm.selectedProcess,
-            memberId: memberDet.id,
-            memberName: memberDet.name,
-            bagCount: parseInt(weights.bagCount) || 0,
-            bagKg: 0,
-            boxCount: parseInt(weights.boxCount) || 0,
-            acceptedO: parseInt(weights.acceptedO) || 0,
-            goldO: parseInt(weights.goldO) || 0,
-            normalO: parseInt(weights.normalO) || 0,
-            accepted: parseInt(weights.accepted) || 0,
-            gold: parseInt(weights.gold) || 0,
-            normal: parseInt(weights.normal) || 0,
-            subTotal: parseInt(weights.subTotal) || 0,
-            water: parseInt(weights.water) || 0,
-            mora: parseInt(weights.mora) || 0,
-            wet: parseInt(weights.wet) || 0,
+            membernumber: memberDet.id,
+            premembernumber: memberDet.previousId || "",
+            bag_count: parseInt(weights.bagCount) || 0,
+            box_count: parseInt(weights.boxCount) || 0,
+            real_weight: parseInt(weights.acceptedO) || 0,
+            total_weight: parseInt(weights.accepted) || 0,
+            nomal_leaf_weight: parseInt(weights.normal) || 0,
+            gold_leaf_weight: parseInt(weights.gold) || 0,
+            wathurata: parseInt(weights.water) || 0,
+            morapuwata: parseInt(weights.mora) || 0,
+            thambimata: parseInt(weights.wet) || 0,
             rejected: parseInt(weights.rejected) || 0,
-            timestamp: new Date().toISOString(),
-        });
+            bag_weight: 0,
+            box_weight: 0,
+            final_green_leaf_count: parseInt(weights.normal) || 0,
+            final_gold_leaf_count: parseInt(weights.gold) || 0,
+            updated_user: leftForm.selectedOperator || "",
+        };
+        try {
+            // --- Send record to backend
+            const res = await axios.post("http://localhost:5000/api/station1/", record);
 
-        // --- Add to context (and localStorage)
-        addRecord(record);
-        setAlertMessage("දළු කිරීම සාර්ථකයි!");
+            if (res.data.success) {
+                setAlertMessage("දළු කිරීම සාර්ථකයි!");
+                setRecordsChanged(prev => !prev);
+            } else {
+                console.error("Backend Failier");
+            }
+        } catch (err) {
+            console.error("Error saving to backend:", err);
+        }
 
         setWeights({
             acceptedO: "",
@@ -454,44 +483,41 @@ export default function Station1() {
         });
     }
 
-
     const today = new Date().toISOString().split("T")[0]; // "YYYY-MM-DD"
 
     const filteredRecords = records.filter((r) => {
-        const recordDate = r.timestamp.split("T")[0]; // extract date part
-        const matchesToday = recordDate === today;
-        return matchesToday;
+        const recordDate = r.createdAt ? r.createdAt.split("T")[0] : null; // use Mongoose's auto timestamp
+        return recordDate === today;
     });
 
     const filteredMemberRecords = records.filter((r) => {
-        const recordDate = r.timestamp.split("T")[0]; // extract date part
-        const matchesMember = memberDet.id ? r.memberId.includes(memberDet.id) : false;
-        const matchesToday = recordDate === today;
-        return matchesMember && matchesToday;
+        const recordDate = r.createdAt ? r.createdAt.split("T")[0] : null;
+        const matchesMember = memberDet.id ? r.membernumber === memberDet.id : false;
+        return matchesMember && recordDate === today;
     });
 
     const sumTable1 = filteredMemberRecords.reduce(
         (acc, cur) => ({
-            id: "-",
-            bagCount: acc.bagCount + cur.bagCount,
-            boxCount: acc.boxCount + cur.boxCount,
-            gold: acc.gold + cur.gold,
-            normal: acc.normal + cur.normal,
-            accepted: acc.accepted + cur.accepted,
+            membernumber: "-",
+            bag_count: acc.bag_count + cur.bag_count,
+            box_count: acc.box_count + cur.box_count,
+            gold_leaf_weight: acc.gold_leaf_weight + cur.gold_leaf_weight,
+            nomal_leaf_weight: acc.nomal_leaf_weight + cur.nomal_leaf_weight,
+            total_weight: acc.total_weight + cur.total_weight,
         }),
-        { id: "-", bagCount: 0, boxCount: 0, gold: 0, normal: 0, accepted: 0 }
+        { membernumber: "-", bag_count: 0, box_count: 0, gold_leaf_weight: 0, nomal_leaf_weight: 0, total_weight: 0 }
     );
 
     const sumTable2 = filteredRecords.reduce(
         (acc, cur) => ({
-            id: "-",
-            bagCount: acc.bagCount + cur.bagCount,
-            boxCount: acc.boxCount + cur.boxCount,
-            gold: acc.gold + cur.gold,
-            normal: acc.normal + cur.normal,
-            accepted: acc.accepted + cur.accepted,
+            membernumber: "-",
+            bag_count: acc.bag_count + cur.bag_count,
+            box_count: acc.box_count + cur.box_count,
+            gold_leaf_weight: acc.gold_leaf_weight + cur.gold_leaf_weight,
+            nomal_leaf_weight: acc.nomal_leaf_weight + cur.nomal_leaf_weight,
+            total_weight: acc.total_weight + cur.total_weight,
         }),
-        { id: "-", bagCount: 0, boxCount: 0, gold: 0, normal: 0, accepted: 0 }
+        { membernumber: "-", bag_count: 0, box_count: 0, gold_leaf_weight: 0, nomal_leaf_weight: 0, total_weight: 0 }
     );
 
     return (
@@ -756,12 +782,12 @@ export default function Station1() {
                                             key={index}
                                             className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300 py-1"
                                         >
-                                            <td className="py-2">{index}</td>
-                                            <td className="py-2">{row.bagCount}</td>
-                                            <td className="py-2">{row.boxCount}</td>
-                                            <td className="py-2">{row.gold}</td>
-                                            <td className="py-2">{row.normal}</td>
-                                            <td className="py-2">{row.accepted}</td>
+                                            <td className="py-2">{index + 1}</td>
+                                            <td className="py-2">{row.bag_count}</td>
+                                            <td className="py-2">{row.box_count}</td>
+                                            <td className="py-2">{row.gold_leaf_weight}</td>
+                                            <td className="py-2">{row.nomal_leaf_weight}</td>
+                                            <td className="py-2">{row.total_weight}</td>
                                         </tr>
                                     ))}
                                     {/* add some bottom padding so rows don't hide behind sticky footer */}
@@ -785,11 +811,11 @@ export default function Station1() {
                                 <tbody>
                                     <tr className="py-1">
                                         <td className="py-2">-</td>
-                                        <td className="py-2">{sumTable1.bagCount}</td>
-                                        <td className="py-2">{sumTable1.boxCount}</td>
-                                        <td className="py-2">{sumTable1.gold}</td>
-                                        <td className="py-2">{sumTable1.normal}</td>
-                                        <td className="py-2">{sumTable1.accepted}</td>
+                                        <td className="py-2">{sumTable1.bag_count}</td>
+                                        <td className="py-2">{sumTable1.box_count}</td>
+                                        <td className="py-2">{sumTable1.gold_leaf_weight}</td>
+                                        <td className="py-2">{sumTable1.nomal_leaf_weight}</td>
+                                        <td className="py-2">{sumTable1.total_weight}</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -824,12 +850,12 @@ export default function Station1() {
                                             key={index}
                                             className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300 py-1"
                                         >
-                                            <td className="py-2">{row.memberId}</td>
-                                            <td className="py-2">{row.bagCount}</td>
-                                            <td className="py-2">{row.boxCount}</td>
-                                            <td className="py-2">{row.gold}</td>
-                                            <td className="py-2">{row.normal}</td>
-                                            <td className="py-2">{row.accepted}</td>
+                                            <td className="py-2">{row.membernumber}</td>
+                                            <td className="py-2">{row.bag_count}</td>
+                                            <td className="py-2">{row.box_count}</td>
+                                            <td className="py-2">{row.gold_leaf_weight}</td>
+                                            <td className="py-2">{row.nomal_leaf_weight}</td>
+                                            <td className="py-2">{row.total_weight}</td>
                                         </tr>
                                     ))}
                                     <tr className="h-12"><td colSpan={6} /></tr>
@@ -851,12 +877,12 @@ export default function Station1() {
 
                                 <tbody>
                                     <tr className="py-1">
-                                        <td className="py-2">{sumTable2.id}</td>
-                                        <td className="py-2">{sumTable2.bagCount}</td>
-                                        <td className="py-2">{sumTable2.boxCount}</td>
-                                        <td className="py-2">{sumTable2.gold}</td>
-                                        <td className="py-2">{sumTable2.normal}</td>
-                                        <td className="py-2">{sumTable2.accepted}</td>
+                                        <td className="py-2">{sumTable2.membernumber}</td>
+                                        <td className="py-2">{sumTable2.bag_count}</td>
+                                        <td className="py-2">{sumTable2.box_count}</td>
+                                        <td className="py-2">{sumTable2.gold_leaf_weight}</td>
+                                        <td className="py-2">{sumTable2.nomal_leaf_weight}</td>
+                                        <td className="py-2">{sumTable2.total_weight}</td>
                                     </tr>
                                 </tbody>
                             </table>
