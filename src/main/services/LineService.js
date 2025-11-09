@@ -1,27 +1,39 @@
-import { getAllLines, getLineById, getLinesByBranch } from "../data/Line";
+import axios from "axios";
 
-class LineService{
-    async getAllLines(){
+
+const BACKEND_URL = "http://localhost:5000/api/lines";
+
+class LineService {
+    async getAllLines() {
         try {
-            const lines = await getAllLines();
+            const response = await axios.get(BACKEND_URL);
+            const lines = response.data.data || [];
+            //console.log("Fetched lines:", response);
             if(!Array.isArray(lines)) throw new Error("Data format error: Expected an array");
+            
             return lines;
+
         } catch (error) {
-            console.error("Error fetching lines:", error);
-            return [];
+            console.error("Error fetching lines", error);
+            return null;
         }
     }
 
-    async getAgentById(id) {
-            try {
-                if(typeof id !== "number") throw new Error("Invalid ID type: Expected a number");
-                const line = await getLineById(id);
-                return line.agent || null;
-            } catch (error) {
-                console.error("Error fetching agent by ID:", error);
-                return null;
+    async getLIneById(id) {
+        try {
+            if (typeof id !== "number") {
+                throw new Error("Invalid ID type: Expected a number");
             }
+
+            const response = await axios.get(`${BACKEND_URL}/${id}`);
+            if (!response) return null;
+            const line = response.data.data;
+            return line;
+        } catch (error) {
+            console.error("Error fetching line by ID:", error);
+            return null;
         }
+    }
 }
 
 export default new LineService();

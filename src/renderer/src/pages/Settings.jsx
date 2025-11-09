@@ -22,7 +22,7 @@ export default function Settings() {
         <div className="w-full h-screen bg-white flex flex-col">
             <ExitHeader />
             <Header />
-            <div className="flex flex-grow overflow-hidden">
+            <div className="flex flex-grow overflow-hidden px-16">
                 <SettingsSidebar
                     activeSection={activeSection}
                     onSelect={setActiveSection}

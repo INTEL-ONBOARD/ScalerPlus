@@ -1,22 +1,23 @@
 import React, { useRef, useState, useEffect, useContext } from "react";
+import axios from "axios";
 import ExitHeader from "../components/ExitHeader";
 import Header from "../components/Header";
 import qr from "../assets/qr_icon.png";
-import SupervisorService from "../../../main/services/SupervisorService";
 import LineService from "../../../main/services/LineService";
 import MemberService from "../../../main/services/MemberService";
+import CustomAlert from "../components/CustomAlert";
 import { num, handleAcceptedOrGoldChange, handleSubfieldChange } from "../../../main/utils/WeightUtil";
 import { WeightRec } from "../../../main/data/WeightRec";
 import { WeightContext } from "../contexts/WeightContext";
 
 export default function Station1() {
-    const { records, addRecord } = useContext(WeightContext);
+    const [records, setRecords] = useState([]);
 
     const [leftForm, setLeftForm] = useState({
         selectedOperator: "",
         selectedProcess: "",
         weight: 52.8,
-        weightStatus: true,
+        weightStatus: undefined,
     });
     const [weights, setWeights] = useState({
         acceptedO: "",
@@ -37,6 +38,8 @@ export default function Station1() {
     const [error, setError] = useState("");
     const [lines, setLines] = useState([]);
     const [focusIndex, setFocusIndex] = useState(0);
+    const [recordsChanged, setRecordsChanged] = useState(false);
+    const [alertMessage, setAlertMessage] = useState("");
     const [memberDet, setMemberDet] = useState({
         id: "",
         name: "",
@@ -63,6 +66,33 @@ export default function Station1() {
         waterRef,
         middleConfirmRef,
     ];
+
+    useEffect(() => {
+        const eventSource = new EventSource("http://localhost:5000/api/weight/stream");
+
+        eventSource.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                const numericWeight = parseFloat(data.value.replace("kg", "")) || 0;
+                const stable = data.stable === "true";
+
+                setLeftForm(prev => ({
+                    ...prev,
+                    weight: numericWeight,
+                    weightStatus: stable,
+                }));
+            } catch (err) {
+                console.error("Error parsing SSE data:", err);
+            }
+        };
+
+        eventSource.onerror = (err) => {
+            console.error("SSE error:", err);
+            eventSource.close();
+        };
+
+        return () => eventSource.close();
+    }, []);
 
 
     useEffect(() => {
@@ -97,18 +127,9 @@ export default function Station1() {
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [focusIndex]);
 
-
     useEffect(() => {
-        setLeftForm(prev => ({
-            ...prev,
-            weightStatus: false
-        }));
-    }, [leftForm.weight]);
-
-    useEffect(() => {
-        //localStorage.removeItem("weightRecords");  //DONT REMOVE THIS YET!!
         const fetchSupervisors = async () => {
-            const data = await SupervisorService.getAllSupervisorsAlphebetic();
+            const data = await MemberService.getAllMemberNAmes();
             if (data.length === 0) {
                 setError("No supervisors found or an error occurred.");
             }
@@ -127,6 +148,21 @@ export default function Station1() {
         fetchLines();
     }, []);
 
+    useEffect(() => {
+        const fetchRecords = async () => {
+            try {
+                const res = await axios.get("http://localhost:5000/api/station1/");
+                if (res.data.success) {
+                    setRecords(res.data.data);
+                }
+            } catch (err) {
+                console.error("Error fetching records:", err);
+            }
+        };
+
+        fetchRecords();
+    }, [recordsChanged]);
+
     const handleLeftFormChange = (e) => {
         const { name, value } = e.target;
         setLeftForm({
@@ -138,8 +174,8 @@ export default function Station1() {
     const weightValidate =
         leftForm.selectedOperator !== "" &&
         leftForm.selectedProcess !== "" &&
-        leftForm.weight > 0;
-    leftForm.weightStatus = true;
+        leftForm.weight > 0 &&
+        leftForm.weightStatus == true;
 
     const handleLeftConfirm = () => {
         if (!weightValidate) return;
@@ -155,15 +191,15 @@ export default function Station1() {
 
     const handleMiddleChange = (field, value) => {
         if (!weights.acceptedO || weights.acceptedO.trim() === "") {
-            window.setTimeout(() => alert("කරුණාකර අදාල දළු බර ඇතුළත් කරන්න."), 0);
+            setAlertMessage("කරුණාකර අදාල දළු බර ඇතුළත් කරන්න.");
             return;
         }
         if (!memberDet.id || memberDet.id.trim() === "") {
-            window.setTimeout(() => alert("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න."), 0);
+            setAlertMessage("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
             return;
         }
         if ((!weights.bagCount || weights.bagCount === "") && (!weights.boxCount || weights.boxCount === "")) {
-            window.setTimeout(() => alert("කරුණාකර ගෝනි හෝ පෙට්ටි ගණන ඇතුළත් කරන්න."), 0);
+            setAlertMessage("කරුණාකර ගෝනි හෝ පෙට්ටි ගණන ඇතුළත් කරන්න.");
             return;
         }
         if (value === "" || /^[0-9]+$/.test(value)) {
@@ -264,11 +300,11 @@ export default function Station1() {
 
         if (!id) return;
         try {
-            const member = await MemberService.getMemberNameById(Number(id));
-            if (member) {
+            const name = await MemberService.getMemberNameById(Number(id));
+            if (name) {
                 setMemberDet(prev => ({
                     ...prev,
-                    name: member.name,
+                    name: name,
                 }));
             }
             else {
@@ -292,7 +328,7 @@ export default function Station1() {
         let newWeights = { ...weights, bagCount: value };
 
         if (!memberDet.id || memberDet.id.trim() === "") {
-            alert("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
+            setAlertMessage("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
             return;
         }
 
@@ -327,7 +363,7 @@ export default function Station1() {
         let newWeights = { ...weights, boxCount: value };
 
         if (!memberDet.id || memberDet.id.trim() === "") {
-            alert("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
+            setAlertMessage("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
             return;
         }
 
@@ -363,52 +399,63 @@ export default function Station1() {
         weights.accepted &&
         weights.normal;
 
-    const handleMiddleConfirm = (weights) => {
+    const handleMiddleConfirm = async (weights) => {
         // --- Validation
         if (!memberDet.id || memberDet.id.trim() === "") {
-            window.setTimeout(() => alert("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න."), 0);
+            setAlertMessage("කරුණාකර සාමාජික අංකය ඇතුළත් කරන්න.");
             return;
         }
         if ((!weights.bagCount || weights.bagCount === "") && (!weights.boxCount || weights.boxCount === "")) {
-            window.setTimeout(() => alert("කරුණාකර ගෝනි හෝ පෙට්ටි ගණන ඇතුළත් කරන්න."), 0);
+            setAlertMessage("කරුණාකර ගෝනි හෝ පෙට්ටි ගණන ඇතුළත් කරන්න.");
             return;
         }
         if (!weights.accepted || weights.accepted === "") {
-            window.setTimeout(() => alert("කරුණාකර අදාල දළු බර ඇතුළත් කරන්න."), 0);
+            setAlertMessage("කරුණාකර අදාල දළු බර ඇතුළත් කරන්න.");
             return;
         }
         if (!weights.normal || weights.normal === "") {
-            window.setTimeout(() => alert("සාමාන්‍ය දළු බර ඇතුළත් කරන්න."), 0);
+            setAlertMessage("සාමාන්‍ය දළු බර ඇතුළත් කරන්න.");
             return;
         }
 
-        const record = new WeightRec({
+        const record = {
+            leaf_handover_date: new Date().toISOString(),
+            factory: leftForm.selectedFactory || "",
+            transportlinename: leftForm.selectedProcess,
+            transportagent: leftForm.selectedOperator,
+            leaf_weight_officer: leftForm.selectedOperator,
             supervisor: leftForm.selectedOperator,
-            line: leftForm.selectedProcess,
-            memberId: memberDet.id,
-            memberName: memberDet.name,
-            bagCount: parseInt(weights.bagCount) || 0,
-            bagKg: 0,
-            boxCount: parseInt(weights.boxCount) || 0,
-            acceptedO: parseInt(weights.acceptedO) || 0,
-            goldO: parseInt(weights.goldO) || 0,
-            normalO: parseInt(weights.normalO) || 0,
-            accepted: parseInt(weights.accepted) || 0,
-            gold: parseInt(weights.gold) || 0,
-            normal: parseInt(weights.normal) || 0,
-            subTotal: parseInt(weights.subTotal) || 0,
-            water: parseInt(weights.water) || 0,
-            mora: parseInt(weights.mora) || 0,
-            wet: parseInt(weights.wet) || 0,
+            membernumber: memberDet.id,
+            premembernumber: memberDet.previousId || "",
+            bag_count: parseInt(weights.bagCount) || 0,
+            box_count: parseInt(weights.boxCount) || 0,
+            real_weight: parseFloat(leftForm.weight) || 0,
+            total_weight: parseInt(weights.accepted) || 0,
+            nomal_leaf_weight: parseInt(weights.normal) || 0,
+            gold_leaf_weight: parseInt(weights.gold) || 0,
+            wathurata: parseInt(weights.water) || 0,
+            morapuwata: parseInt(weights.mora) || 0,
+            thambimata: parseInt(weights.wet) || 0,
             rejected: parseInt(weights.rejected) || 0,
-            timestamp: new Date().toISOString(),
-        });
+            bag_weight: 0,
+            box_weight: 0,
+            final_green_leaf_count: parseInt(weights.normal) || 0,
+            final_gold_leaf_count: parseInt(weights.gold) || 0,
+            updated_user: leftForm.selectedOperator || "",
+        };
+        try {
+            // --- Send record to backend
+            const res = await axios.post("http://localhost:5000/api/station1/", record);
 
-        // --- Add to context (and localStorage)
-        addRecord(record);
-
-        // --- Show confirmation alert asynchronously
-        window.setTimeout(() => alert("දළු කිරීම සාර්ථකයි!"), 0);
+            if (res.data.success) {
+                setAlertMessage("දළු කිරීම සාර්ථකයි!");
+                setRecordsChanged(prev => !prev);
+            } else {
+                console.error("Backend Failier");
+            }
+        } catch (err) {
+            console.error("Error saving to backend:", err);
+        }
 
         setWeights({
             acceptedO: "",
@@ -455,44 +502,41 @@ export default function Station1() {
         });
     }
 
-
     const today = new Date().toISOString().split("T")[0]; // "YYYY-MM-DD"
 
     const filteredRecords = records.filter((r) => {
-        const recordDate = r.timestamp.split("T")[0]; // extract date part
-        const matchesToday = recordDate === today;
-        return matchesToday;
+        const recordDate = r.createdAt ? r.createdAt.split("T")[0] : null; // use Mongoose's auto timestamp
+        return recordDate === today;
     });
 
     const filteredMemberRecords = records.filter((r) => {
-        const recordDate = r.timestamp.split("T")[0]; // extract date part
-        const matchesMember = memberDet.id ? r.memberId.includes(memberDet.id) : false;
-        const matchesToday = recordDate === today;
-        return matchesMember && matchesToday;
+        const recordDate = r.createdAt ? r.createdAt.split("T")[0] : null;
+        const matchesMember = memberDet.id ? r.membernumber === memberDet.id : false;
+        return matchesMember && recordDate === today;
     });
 
     const sumTable1 = filteredMemberRecords.reduce(
         (acc, cur) => ({
-            id: "-",
-            bagCount: acc.bagCount + cur.bagCount,
-            boxCount: acc.boxCount + cur.boxCount,
-            gold: acc.gold + cur.gold,
-            normal: acc.normal + cur.normal,
-            accepted: acc.accepted + cur.accepted,
+            membernumber: "-",
+            bag_count: acc.bag_count + cur.bag_count,
+            box_count: acc.box_count + cur.box_count,
+            gold_leaf_weight: acc.gold_leaf_weight + cur.gold_leaf_weight,
+            nomal_leaf_weight: acc.nomal_leaf_weight + cur.nomal_leaf_weight,
+            total_weight: acc.total_weight + cur.total_weight,
         }),
-        { id: "-", bagCount: 0, boxCount: 0, gold: 0, normal: 0, accepted: 0 }
+        { membernumber: "-", bag_count: 0, box_count: 0, gold_leaf_weight: 0, nomal_leaf_weight: 0, total_weight: 0 }
     );
 
     const sumTable2 = filteredRecords.reduce(
         (acc, cur) => ({
-            id: "-",
-            bagCount: acc.bagCount + cur.bagCount,
-            boxCount: acc.boxCount + cur.boxCount,
-            gold: acc.gold + cur.gold,
-            normal: acc.normal + cur.normal,
-            accepted: acc.accepted + cur.accepted,
+            membernumber: "-",
+            bag_count: acc.bag_count + cur.bag_count,
+            box_count: acc.box_count + cur.box_count,
+            gold_leaf_weight: acc.gold_leaf_weight + cur.gold_leaf_weight,
+            nomal_leaf_weight: acc.nomal_leaf_weight + cur.nomal_leaf_weight,
+            total_weight: acc.total_weight + cur.total_weight,
         }),
-        { id: "-", bagCount: 0, boxCount: 0, gold: 0, normal: 0, accepted: 0 }
+        { membernumber: "-", bag_count: 0, box_count: 0, gold_leaf_weight: 0, nomal_leaf_weight: 0, total_weight: 0 }
     );
 
     return (
@@ -500,18 +544,18 @@ export default function Station1() {
             <ExitHeader />
             <Header />
 
-            <div className="grid grid-cols-[340px_500px_1fr] gap-1 m-9 flex-1 ">
-                <div className="border rounded-xl flex flex-col justify-between bg-gray-50 mb-20">
+            <div className="grid grid-cols-[410px_600px_1fr] gap-2 m-12 flex-1 ">
+                <div className="border rounded-2xl flex flex-col justify-between bg-gray-50 mb-24">
                     <div className="mx-5">
                         <div className="px-4 mt-6">
-                            <label className="block text-gray-700 font-bold text-lg mb-1">
+                            <label className="block text-black text-2xl mb-1">
                                 දළු කිරීම් නිලධාරී
                             </label>
-                            <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 font-semibold">pos</p>
+                            <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 text-xl font-semibold">pos</p>
                         </div>
 
                         <div className="px-4">
-                            <label className="block text-gray-700 font-bold text-lg mt-2 mb-1">
+                            <label className="block text-black text-2xl mt-2 mb-1">
                                 අධීක්ෂණය
                             </label>
                             {error && <p className="text-red-600 mt-2">{error}</p>}
@@ -519,7 +563,7 @@ export default function Station1() {
                                 name="selectedOperator"
                                 value={leftForm.selectedOperator}
                                 onChange={handleLeftFormChange}
-                                className="w-full border rounded p-2 outline-none"
+                                className="w-full border rounded-xl px-2 py-3 text-xl outline-none"
                             >
                                 <option value=""></option>
                                 {supervisors.map((supervisor, index) => (
@@ -529,8 +573,8 @@ export default function Station1() {
 
                         </div>
 
-                        <div className="px-4">
-                            <label className="block text-gray-700 font-bold text-lg mt-2 mb-1">
+                        <div className="px-4 mt-3">
+                            <label className="block text-black text-2xl mt-2 mb-1">
                                 ප්‍රවාහන මාර්ගය
                             </label>
                             {error && <p className="text-red-600 mt-2">{error}</p>}
@@ -538,24 +582,24 @@ export default function Station1() {
                                 name="selectedProcess"
                                 value={leftForm.selectedProcess}
                                 onChange={handleLeftFormChange}
-                                className="w-full border rounded p-2 outline-none"
+                                className="w-full border rounded-xl px-2 py-3 text-xl outline-none"
                             >
                                 <option value=""></option>
                                 {lines.map((line) => (
-                                    <option key={line.id} value={line.name}>{line.name}</option>
+                                    <option key={line.id} value={line.line_name}>{line.line_name}</option>
                                 ))}
                             </select>
                         </div>
                     </div>
 
-                    <div className="flex flex-col w-full border-2 border-green-500 rounded-xl pt-14 p-6 b-6">
+                    <div className="flex flex-col w-full border-2 border-green-500 rounded-2xl pt-20 p-6 b-6">
                         <div className="flex flex-row items-end justify-start gap-2 mr-6">
-                            <p className="text-7xl font-bold text-black">{leftForm.weight.toFixed(1)}</p>
-                            <p className="text-3xl font-bold text-gray-500">KG</p>
+                            <p className="text-8xl font-bold text-black">{leftForm.weight.toFixed(1)}</p>
+                            <p className="text-4xl font-bold text-gray-500">KG</p>
                         </div>
 
                         <p
-                            className={`text-5xl font-bold mt-1 ${leftForm.weightStatus ? "text-[#008000]" : "text-red-600"
+                            className={`text-7xl font-bold mt-1 ${leftForm.weightStatus ? "text-[#008000]" : "text-red-600"
                                 }`}
                         >
                             {leftForm.weightStatus ? "සමබරයි" : "අසමබරයි"}
@@ -564,7 +608,7 @@ export default function Station1() {
                             ref={leftConfirmRef}
                             onClick={handleLeftConfirm}
                             disabled={!weightValidate}
-                            className={`font-medium px-4 mx-4 py-2 mt-8 rounded-lg transition text-white text-lg ${weightValidate
+                            className={`font-medium px-4 mx-4 py-2 mt-8 rounded-lg transition text-white text-2xl ${weightValidate
                                 ? "bg-green-600 hover:bg-green-700 ring-2 ring-green-500"
                                 : "bg-gray-400 ring-2 ring-gray-500 cursor-not-allowed"
                                 }`}>
@@ -573,36 +617,36 @@ export default function Station1() {
                     </div>
                 </div>
 
-                <div className="border rounded-xl p-4 bg-gray-50 mx-3 space-y-4 shadow-sm mb-20">
+                <div className="border ring-1 border-gray-500 rounded-xl p-4 bg-gray-50 mx-3 space-y-4 shadow-sm mb-24 outline-none">
                     <div className="flex items-end justify-between gap-3">
                         <div className="flex flex-col">
-                            <label className="text-lg text-gray-700 font-bold mb-1">සාමාජික අංකය</label>
+                            <label className="text-2xl text-black mb-1">සාමාජික අංකය</label>
                             <input
                                 type="text"
                                 ref={memberIdRef}
                                 value={memberDet.id}
                                 onChange={handleMemberIdChange}
-                                className="w-36 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                                className="w-40 h-20 border border-gray-400 rounded-xl p-2 text-start text-4xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
                             />
                         </div>
 
                         <div className="flex flex-col items-center">
-                            <button className="w-12 h-12 flex items-center justify-center bg-green-500 hover:bg-green-600 text-white rounded-lg mb-1">
+                            <button className="w-16 h-16 flex items-center justify-center bg-green-500 hover:bg-green-600 text-white rounded-lg mb-1">
                                 <img
                                     src={qr}
                                     alt="Barcode"
-                                    className="w-8 h-8"
+                                    className="w-10 h-10"
                                 />
                             </button>
                         </div>
 
                         <div className="flex flex-col flex-1">
-                            <label className="text-lg text-gray-700 font-bold mb-1">මුලකුරු සමග නම</label>
+                            <label className="text-2xl text-black mb-1">මුලකුරු සමග නම</label>
                             {memberDet.error && <p className="text-red-600 mt-1">{memberDet.error}</p>}
                             <input
                                 type="text"
                                 value={memberDet.name}
-                                className="w-full h-14 p-2 text-start text-blue-500 font-semibold bg-gray-50 outline-none "
+                                className="w-full h-20 p-2 text-start text-blue-500 text-xl font-semibold bg-gray-50 outline-none "
                                 readOnly
                             />
                         </div>
@@ -612,30 +656,30 @@ export default function Station1() {
 
                     <div className="flex items-end justify-evenly gap-1">
                         <div className="flex flex-col">
-                            <label className="text-lg text-gray-700 font-bold mb-1">පිළිගත් දළු බර</label>
+                            <label className="text-2xl text-black mb-1">පිළිගත් දළු බර</label>
                             <input
                                 type="text"
                                 value={weights.accepted}
                                 onChange={(e) => handleMiddleChange("accepted", e.target.value)}
-                                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                                className="w-36 h-20 border border-gray-400 rounded-xl p-2 text-start text-4xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
                                 readOnly
                             />
                         </div>
                         <div className="flex flex-col">
-                            <label className="text-lg text-gray-700 font-bold mb-1">රන් දළු බර</label>
+                            <label className="text-2xl text-black mb-1">රන් දළු බර</label>
                             <input
                                 type="text"
                                 value={weights.gold}
                                 onChange={(e) => handleMiddleChange("gold", e.target.value)}
-                                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                                className="w-36 h-20 border border-gray-400 rounded-xl p-2 text-start text-4xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
                             />
                         </div>
                         <div className="flex flex-col">
-                            <label className="text-lg text-gray-700 font-bold mb-1">සාමාන්‍ය දළු බර</label>
+                            <label className="text-2xl text-black mb-1">සාමාන්‍ය දළු බර</label>
                             <input
                                 type="text"
                                 value={weights.normal}
-                                className="w-32 h-16 rounded-xl p-2 text-start text-3xl bg-gray-100 outline-none "
+                                className="w-36 h-20 rounded-xl p-2 text-start text-4xl bg-gray-100 outline-none "
                                 readOnly
                             />
 
@@ -646,74 +690,74 @@ export default function Station1() {
 
                     <div className="flex items-end justify-evenly gap-1">
                         <div className="flex flex-col">
-                            <label className="text-lg text-gray-700 font-bold mb-1">ගෝනි ගණන</label>
+                            <label className="text-2xl text-black mb-1">ගෝනි ගණන</label>
                             <input
                                 ref={bagCountRef}
                                 type="text"
                                 value={weights.bagCount}
                                 onChange={(e) => handleBagCount(e.target.value)}
-                                className={`w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none 
+                                className={`w-36 h-20 border border-gray-400 rounded-xl p-2 text-start text-4xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none 
                                     ${weights.boxCount ? "opacity-50 cursor-not-allowed" : ""}`}
                             />
                         </div>
 
                         <div className="flex flex-col">
-                            <label className="text-lg text-gray-700 font-bold mb-1">වතුරට</label>
+                            <label className="text-2xl text-black mb-1">වතුරට</label>
                             <input
                                 type="text"
                                 ref={waterRef}
                                 value={weights.water}
                                 onChange={(e) => handleMiddleChange("water", e.target.value)}
-                                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                                className="w-36 h-20 border border-gray-400 rounded-xl p-2 text-start text-4xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
                             />
                         </div>
                         <div className="flex flex-col">
-                            <label className="text-lg text-gray-700 font-bold mb-1">මෝරපුවට</label>
+                            <label className="text-2xl text-black mb-1">මෝරපුවට</label>
                             <input
                                 type="text"
                                 value={weights.mora}
                                 onChange={(e) => handleMiddleChange("mora", e.target.value)}
-                                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                                className="w-36 h-20 border border-gray-400 rounded-xl p-2 text-start text-4xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
                             />
                         </div>
                     </div>
                     <div className="flex items-end justify-evenly gap-1">
                         <div className="flex flex-col">
-                            <label className="text-lg text-gray-700 font-bold mb-1">පෙට්ටි ගණන</label>
+                            <label className="text-2xl text-black mb-1">පෙට්ටි ගණන</label>
                             <input
                                 type="text"
                                 value={weights.boxCount}
                                 onChange={(e) => handleBoxCount(e.target.value)}
-                                className={`w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none 
+                                className={`w-36 h-20 border border-gray-400 rounded-xl p-2 text-start text-4xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none 
                                     ${weights.bagCount ? "opacity-50 cursor-not-allowed" : ""}`}
                             />
                         </div>
                         <div className="flex flex-col">
-                            <label className="text-lg text-gray-700 font-bold mb-1">තැම්බුණු</label>
+                            <label className="text-2xl text-black mb-1">තැම්බුණු</label>
                             <input
                                 type="text"
                                 value={weights.wet}
                                 onChange={(e) => handleMiddleChange("wet", e.target.value)}
-                                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                                className="w-36 h-20 border border-gray-400 rounded-xl p-2 text-start text-4xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
                             />
                         </div>
                         <div className="flex flex-col">
-                            <label className="text-lg text-gray-700 font-bold mb-1">ප්‍රතික්ෂේපිත</label>
+                            <label className="text-2xl text-black mb-1">ප්‍රතික්ෂේපිත</label>
                             <input
                                 type="text"
                                 value={weights.rejected}
                                 onChange={(e) => handleMiddleChange("rejected", e.target.value)}
-                                className="w-32 h-16 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
+                                className="w-36 h-20 border border-gray-400 rounded-xl p-2 text-start text-4xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
                             />
                         </div>
                     </div>
 
                     {/* Buttons */}
-                    <div className="flex items-end justify-evenly space-x-2 pt-7">
+                    <div className="flex items-end justify-evenly space-x-2 pt-10">
                         <button
                             ref={middleConfirmRef}
                             onClick={() => handleMiddleConfirm(weights)}
-                            className={`w-1/2  font-medium text-white px-4 py-2 mx-3 rounded-lg  mb-2 outline-none ${inputValidate
+                            className={`w-1/2  font-medium text-2xl text-white px-4 py-2 mx-3 rounded-lg  mb-2 outline-none ${inputValidate
                                 ? "bg-green-600 hover:bg-green-700"
                                 : "bg-gray-400 hover:bg-gray-600"
                                 }`}>
@@ -721,16 +765,16 @@ export default function Station1() {
                         </button>
                         <button
                             onClick={() => handleClear()}
-                            className="w-1/2 bg-[#616161] font-medium text-white px-4 py-2 mx-3 rounded-lg hover:bg-gray-800 mb-2">
+                            className="w-1/2 bg-[#616161] font-medium text-white text-2xl px-4 py-2 mx-3 rounded-lg hover:bg-gray-800 mb-2">
                             Clear
                         </button>
                     </div>
                 </div>
 
-                <div className="flex flex-col h-full space-y-4 mb-20">
-                    <div className="border rounded-xl p-3 bg-gray-50 w-full h-64 relative">
+                <div className="flex flex-col h-full space-y-4 mb-24 gap-1">
+                    <div className="border rounded-xl p-3 bg-gray-50 w-full h-72 relative">
                         <div className="h-full overflow-y-auto">
-                            <table className="w-full text-sm text-center border-separate border-spacing-y-2 table-fixed">
+                            <table className="w-full text-lg text-center border-separate border-spacing-y-2 table-fixed">
                                 <colgroup>
                                     <col style={{ width: "8%" }} />
                                     <col style={{ width: "16%" }} />
@@ -741,7 +785,7 @@ export default function Station1() {
                                 </colgroup>
 
                                 <thead className="sticky top-0 bg-gray-50 z-20">
-                                    <tr className="text-xs text-gray-700 font-semibold border-b">
+                                    <tr className="text-sm text-black font-semibold border-b">
                                         <th className="py-2">වාර අංකය</th>
                                         <th className="py-2">ගෝනි ගණන(n)</th>
                                         <th className="py-2">පෙට්ටි ගණන(n)</th>
@@ -755,14 +799,14 @@ export default function Station1() {
                                     {filteredMemberRecords.map((row, index) => (
                                         <tr
                                             key={index}
-                                            className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300"
+                                            className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300 py-1"
                                         >
-                                            <td className="py-2">{index}</td>
-                                            <td className="py-2">{row.bagCount}</td>
-                                            <td className="py-2">{row.boxCount}</td>
-                                            <td className="py-2">{row.gold}</td>
-                                            <td className="py-2">{row.normal}</td>
-                                            <td className="py-2">{row.accepted}</td>
+                                            <td className="py-2">{index + 1}</td>
+                                            <td className="py-2">{row.bag_count}</td>
+                                            <td className="py-2">{row.box_count}</td>
+                                            <td className="py-2">{row.gold_leaf_weight}</td>
+                                            <td className="py-2">{row.nomal_leaf_weight}</td>
+                                            <td className="py-2">{row.total_weight}</td>
                                         </tr>
                                     ))}
                                     {/* add some bottom padding so rows don't hide behind sticky footer */}
@@ -772,7 +816,7 @@ export default function Station1() {
                         </div>
 
                         <div className="absolute left-0 right-0 bottom-0 z-30 p-3 rounded-xl">
-                            <table className="w-full text-sm text-center text-blue-600 border-collapse table-fixed shadow-md rounded-lg bg-gray-400 font-semibold">
+                            <table className="w-full text-lg text-center text-blue-600 border-collapse table-fixed shadow-md rounded-lg bg-gray-400 font-bold">
                                 <colgroup>
                                     {/* same widths as above */}
                                     <col style={{ width: "8%" }} />
@@ -784,22 +828,22 @@ export default function Station1() {
                                 </colgroup>
 
                                 <tbody>
-                                    <tr>
+                                    <tr className="py-1">
                                         <td className="py-2">-</td>
-                                        <td className="py-2">{sumTable1.bagCount}</td>
-                                        <td className="py-2">{sumTable1.boxCount}</td>
-                                        <td className="py-2">{sumTable1.gold}</td>
-                                        <td className="py-2">{sumTable1.normal}</td>
-                                        <td className="py-2">{sumTable1.accepted}</td>
+                                        <td className="py-2">{sumTable1.bag_count}</td>
+                                        <td className="py-2">{sumTable1.box_count}</td>
+                                        <td className="py-2">{sumTable1.gold_leaf_weight}</td>
+                                        <td className="py-2">{sumTable1.nomal_leaf_weight}</td>
+                                        <td className="py-2">{sumTable1.total_weight}</td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
                     </div>
 
-                    <div className="border rounded-xl p-3 bg-gray-50 w-full h-80 flex flex-col relative">
+                    <div className="border rounded-xl p-3 bg-gray-50 w-full h-96 flex flex-col relative">
                         <div className="h-full overflow-y-auto">
-                            <table className="w-full text-sm text-center border-separate border-spacing-y-2 table-fixed">
+                            <table className="w-full text-lg text-center border-separate border-spacing-y-2 table-fixed">
                                 <colgroup>
                                     <col style={{ width: "8%" }} />
                                     <col style={{ width: "16%" }} />
@@ -810,7 +854,7 @@ export default function Station1() {
                                 </colgroup>
 
                                 <thead className="sticky top-0 bg-gray-50 z-20">
-                                    <tr className="text-xs text-gray-700 font-semibold border-b">
+                                    <tr className="text-sm text-black font-semibold border-b">
                                         <th className="py-2">සාමාජික අංකය</th>
                                         <th className="py-2">ගෝනි ගණන(n)</th>
                                         <th className="py-2">පෙට්ටි ගණන(n)</th>
@@ -823,14 +867,14 @@ export default function Station1() {
                                     {filteredRecords.map((row, index) => (
                                         <tr
                                             key={index}
-                                            className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300"
+                                            className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300 py-1"
                                         >
-                                            <td className="py-2">{row.memberId}</td>
-                                            <td className="py-2">{row.bagCount}</td>
-                                            <td className="py-2">{row.boxCount}</td>
-                                            <td className="py-2">{row.gold}</td>
-                                            <td className="py-2">{row.normal}</td>
-                                            <td className="py-2">{row.accepted}</td>
+                                            <td className="py-2">{row.membernumber}</td>
+                                            <td className="py-2">{row.bag_count}</td>
+                                            <td className="py-2">{row.box_count}</td>
+                                            <td className="py-2">{row.gold_leaf_weight}</td>
+                                            <td className="py-2">{row.nomal_leaf_weight}</td>
+                                            <td className="py-2">{row.total_weight}</td>
                                         </tr>
                                     ))}
                                     <tr className="h-12"><td colSpan={6} /></tr>
@@ -839,7 +883,7 @@ export default function Station1() {
                         </div>
 
                         <div className="absolute left-0 right-0 bottom-0 z-30 p-3 rounded-xl">
-                            <table className="w-full text-sm text-center text-blue-600 border-collapse table-fixed shadow-md rounded-lg bg-gray-400 font-semibold">
+                            <table className="w-full text-lg text-center text-blue-600 border-collapse table-fixed shadow-md rounded-lg bg-gray-400 font-bold">
                                 <colgroup>
                                     {/* same widths as above */}
                                     <col style={{ width: "8%" }} />
@@ -851,13 +895,13 @@ export default function Station1() {
                                 </colgroup>
 
                                 <tbody>
-                                    <tr>
-                                        <td className="py-2">{sumTable2.id}</td>
-                                        <td className="py-2">{sumTable2.bagCount}</td>
-                                        <td className="py-2">{sumTable2.boxCount}</td>
-                                        <td className="py-2">{sumTable2.gold}</td>
-                                        <td className="py-2">{sumTable2.normal}</td>
-                                        <td className="py-2">{sumTable2.accepted}</td>
+                                    <tr className="py-1">
+                                        <td className="py-2">{sumTable2.membernumber}</td>
+                                        <td className="py-2">{sumTable2.bag_count}</td>
+                                        <td className="py-2">{sumTable2.box_count}</td>
+                                        <td className="py-2">{sumTable2.gold_leaf_weight}</td>
+                                        <td className="py-2">{sumTable2.nomal_leaf_weight}</td>
+                                        <td className="py-2">{sumTable2.total_weight}</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -865,6 +909,7 @@ export default function Station1() {
                     </div>
                 </div>
             </div>
+            <CustomAlert message={alertMessage} onClose={() => setAlertMessage("")} />
         </div >
     );
 };

@@ -46,7 +46,7 @@ function createWindow() {
         return {
             action: 'allow',
             overrideBrowserWindowOptions: {
-                //fullscreen: false,       // open full screen
+                fullscreen: false,       // open full screen
                 frame: true,           // remove native title bar
                 autoHideMenuBar: true,  // hide menu
                 webPreferences: {

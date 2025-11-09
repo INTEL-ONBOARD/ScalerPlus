@@ -49,66 +49,66 @@ export default function Header() {
     const pageTitle = pageNames[path] || path || "Page Name";
 
     return (
-        <div className="flex items-center justify-between bg-gray-50 rounded-xl shadow-sm px-4 py-2 mx-9">
-            <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between bg-gray-50 rounded-2xl shadow-sm px-4 pt-2 pb-4 mx-12 mt-1">
+            <div className="flex gap-3">
                 <img
                     src={logo}
                     alt="Logo"
-                    className="w-16 h-16 rounded-lg"
+                    className="w-24 h-24 rounded-lg"
                 />
-                <div className="flex flex-col items-start">
-                    <h1 className="text-3xl font-extrabold text-[#2F4859] ">
-                        සීමා සහිත මොරවක්කෝරළේ තේ නිපදවන්නන්ගේ සමූපකාර සමිතිය
+                <div className="flex flex-col items-start justify-start">
+                    <h1 className="text-4xl font-extrabold text-[#2F4859] ">
+                        සීමාසහිත මොරවක්කෝරළේ තේ නිපදවන්නන්ගේ සමූපකාර සමිතිය
                     </h1>
-                    <p className="text-[#2DAA44] font-bold text-xl mt-1">සමූපකාර තේ කම්හල</p>
+                    <p className="text-[#2DAA44] font-bold text-2xl mt-1">සමූපකාර තේ කම්හල</p>
                 </div>
             </div>
 
             <div className="flex gap-2">
                 <div className="flex flex-col items-end justify-end text-right">
-                    <p className="text-xl font-semibold text-[#2F4859]">{pageTitle}</p>
-                    <p className="text-lg font-semibold text-gray-500">
+                    <p className="text-2xl font-semibold text-[#2F4859]">{pageTitle}</p>
+                    <p className="text-xl font-semibold text-gray-500">
                         {formatDate(time)} | {formatTime(time)}
                     </p>
                 </div>
 
                 {path === "settings" || path === "admin" ? (
                     <button
-                        className="flex flex-col items-center justify-center w-24 h-24 rounded-3xl bg-gray-300 hover:bg-gray-300 transition"
+                        className="flex flex-col items-center justify-center w-28 h-28 rounded-3xl bg-gray-300 hover:bg-gray-300 transition"
                         onClick={handleHome}
                     >
                         <img
                             src={home}
                             alt="Home"
-                            className="w-9 h-9"
+                            className="w-12 h-12"
                         />
-                        <p className="text-md font-bold text-white">ආපසු</p>
+                        <p className="text-lg font-bold text-white">ආපසු</p>
                     </button>
                 ) : (
                     <button
-                        className="flex flex-col items-center justify-center w-24 h-24 rounded-3xl bg-gray-300 hover:bg-gray-300 transition"
+                        className="flex flex-col items-center justify-center w-28 h-28 rounded-3xl bg-gray-300 hover:bg-gray-300 transition"
                         onClick={handleSettings}
                     >
                         <img
                             src={settings}
                             alt="Settings"
-                            className="w-9 h-9"
+                            className="w-12 h-12"
                         />
-                        <p className="text-md font-bold text-white">සැකසුම්</p>
+                        <p className="text-lg font-bold text-white">සැකසුම්</p>
                     </button>
                 )}
 
 
                 <button
-                    className="flex flex-col items-center justify-center w-24 h-24 rounded-3xl bg-[#2ECC71] hover:bg-green-500 transition"
+                    className="flex flex-col items-center justify-center w-28 h-28 rounded-3xl bg-[#2ECC71] hover:bg-green-500 transition"
                     onClick={handleLogout}
                 >
                     <img
                         src={logout}
                         alt="Logout"
-                        className="w-9 h-9"
+                        className="w-12 h-12"
                     />
-                    <p className="text-md font-bold text-white">ඉවත් වීම</p>
+                    <p className="text-lg font-bold text-white">ඉවත් වීම</p>
                 </button>
             </div>
         </div>
