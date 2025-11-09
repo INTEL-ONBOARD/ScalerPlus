@@ -58,7 +58,7 @@ export default function Header() {
                 />
                 <div className="flex flex-col items-start justify-start">
                     <h1 className="text-4xl font-extrabold text-[#2F4859] ">
-                        සීමා සහිත මොරවක්කෝරළේ තේ නිපදවන්නන්ගේ සමූපකාර සමිතිය
+                        සීමාසහිත මොරවක්කෝරළේ තේ නිපදවන්නන්ගේ සමූපකාර සමිතිය
                     </h1>
                     <p className="text-[#2DAA44] font-bold text-2xl mt-1">සමූපකාර තේ කම්හල</p>
                 </div>

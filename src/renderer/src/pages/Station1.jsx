@@ -410,7 +410,7 @@ export default function Station1() {
             premembernumber: memberDet.previousId || "",
             bag_count: parseInt(weights.bagCount) || 0,
             box_count: parseInt(weights.boxCount) || 0,
-            real_weight: parseInt(weights.acceptedO) || 0,
+            real_weight: parseFloat(leftForm.weight) || 0,
             total_weight: parseInt(weights.accepted) || 0,
             nomal_leaf_weight: parseInt(weights.normal) || 0,
             gold_leaf_weight: parseInt(weights.gold) || 0,

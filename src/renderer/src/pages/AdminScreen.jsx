@@ -4,6 +4,7 @@ import Header from "../components/Header";
 import Calendar from "react-calendar";
 import "react-calendar/dist/Calendar.css";
 import LineService from "../../../main/services/LineService";
+import CustomAlert from "../components/CustomAlert";
 import MemberService from "../../../main/services/MemberService";
 
 export default function AdminScreen() {
@@ -11,6 +12,7 @@ export default function AdminScreen() {
     const [error, setError] = useState("");
     const [lines, setLines] = useState([]);
     const [selectedProcess, setSelectedProcess] = useState([]);
+    const [alertMessage, setAlertMessage] = useState("");
 
     useEffect(() => {
         const fetchLines = async () => {
@@ -27,6 +29,47 @@ export default function AdminScreen() {
     const handleLineChange = (e) => {
         const value = e.target.value;
         setSelectedProcess(value);
+    };
+
+    const handleLineReportGenerate = async () => {
+        const data = {
+            createdAt: date,
+            transportlinename: selectedProcess,
+        };
+        //console.log(data);
+
+        const res = await fetch("http://localhost:5000/generatelinereport", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+        });
+
+        const result = await res.json();
+        if (result.success) {
+            window.open(`http://localhost:5000/${result.file}`, "_blank");
+        } else {
+            setAlertMessage("Error generating report: " + result.message);
+        }
+    };
+
+    const handleDailyReportGenerate = async () => {
+        const data = {
+            createdAt: date
+        };
+        //console.log(data);
+
+        const res = await fetch("http://localhost:5000/generatedailyreport", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+        });
+
+        const result = await res.json();
+        if (result.success) {
+            window.open(`http://localhost:5000/${result.file}`, "_blank");
+        } else {
+            setAlertMessage("Error generating report: " + result.message);
+        }
     };
 
 
@@ -71,7 +114,8 @@ export default function AdminScreen() {
                         <p className="text-black text-xl mb-6 mt-10 mx-10">
                             දෙන ලද දිනයක් තුල සියලු ප්‍රවාහන මාර්ග කිරීම් තොරතුරු මෙහිදී ලබා ගත හැක.
                         </p>
-                        <button className="bg-green-500 text-white font-semibold w-2/3 py-2 text-lg rounded-lg hover:bg-green-600 transition mt-52">
+                        <button className="bg-green-500 text-white font-semibold w-2/3 py-2 text-lg rounded-lg hover:bg-green-600 transition mt-52"
+                            onClick={handleDailyReportGenerate}>
                             PRINT
                         </button>
                     </div>
@@ -99,17 +143,19 @@ export default function AdminScreen() {
                             >
                                 <option value=""></option>
                                 {lines.map((line) => (
-                                    <option key={line.id} value={line.name}>{line.name}</option>
+                                    <option key={line.id} value={line.line_name}>{line.line_name}</option>
                                 ))}
                             </select>
                         </div>
 
-                        <button className="bg-green-500 text-white font-semibold w-2/3 py-2 text-lg rounded-lg hover:bg-green-600 transition mt-20">
+                        <button className="bg-green-500 text-white font-semibold w-2/3 py-2 text-lg rounded-lg hover:bg-green-600 transition mt-20"
+                            onClick={handleLineReportGenerate}>
                             PRINT
                         </button>
                     </div>
                 </div>
             </div>
+            <CustomAlert message={alertMessage} onClose={() => setAlertMessage("")} />
         </div>
     );
 }

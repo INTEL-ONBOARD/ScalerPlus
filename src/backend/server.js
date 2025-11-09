@@ -9,6 +9,9 @@ import memberRoutes from "./routes/MemberRoute.js";
 import lineRoutes from "./routes/LineRoute.js";
 import { login } from "./controller/AuthController.js";
 import { startSyncJob } from "./service/SyncService.js";
+import { generateLineReport } from "./controller/LineReportController.js";
+import { generateDailyReport } from "./controller/DailyReportController.js";
+import path from "path";
 
 dotenv.config();
 
@@ -34,6 +37,12 @@ app.use("/api/combinedleaf", combinedleafRoutes);
 app.use("/api/members", memberRoutes);
 app.use("/api/lines", lineRoutes);
 app.post("/api/login", login);
+
+app.post("/generatelinereport", generateLineReport);
+app.post("/generatedailyreport", generateDailyReport);
+
+// ✅ Serve PDFs statically
+app.use("/reports", express.static(path.resolve("reports")));
 
 // --- Start background sync job
 startSyncJob();

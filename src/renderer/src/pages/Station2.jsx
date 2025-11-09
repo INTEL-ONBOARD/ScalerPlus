@@ -565,7 +565,7 @@ export default function Station2() {
     //setAlertMessage("ගෝනි කිරීම සාර්ථකයි!");
     //setMemberRecords([]);
     //setMemberSummary(prev =>
-      //prev.filter(r => r.memberId !== memberDet.id)
+    //prev.filter(r => r.memberId !== memberDet.id)
     //);
 
     //const allBagRecords = JSON.parse(localStorage.getItem("bagRecords")) || [];
@@ -643,6 +643,27 @@ export default function Station2() {
       }
     });
   };
+
+  const handleGenerate = async () => {
+  const data = {
+    createdAt: new Date().toISOString(),
+    transportlinename: leftForm.selectedProcess,
+  };
+  //console.log(data);
+
+  const res = await fetch("http://localhost:5000/generatelinereport", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+
+  const result = await res.json();
+  if (result.success) {
+    window.open(`http://localhost:5000/${result.file}`, "_blank");
+  } else {
+    setAlertMessage("Error generating report: " + result.message);
+  }
+};
 
 
   const filteredMemberRecords = memberRecords.filter((r) => {
@@ -984,7 +1005,9 @@ export default function Station2() {
             </table>
           </div>
           <div className="border rounded-xl p-2 bg-gray-50 w-full h-20 flex flex-raw items-center justify-end">
-            <button className="w-1/3 bg-green-500 text-white text-2xl px-4 py-2 rounded-lg hover:bg-green-600 mb-2 mr-1">
+            <button className="w-1/3 bg-green-500 text-white text-2xl px-4 py-2 rounded-lg hover:bg-green-600 mb-2 mr-1"
+              onClick={handleGenerate}
+            >
               ප්‍රවාහන මාර්ග වාර්ථාව
             </button>
           </div>
