@@ -1,9 +1,13 @@
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 class WeightController {
     constructor() {
-        this.weightPath = path.resolve("D:/InfoSurf/ScalerPlus/weight_value.json");
+        this.weightPath = path.resolve(__dirname, "../../../weight_value.json");
         this.latestWeightData = { value: "0", stable: "false" };
 
         try {

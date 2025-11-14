@@ -1,5 +1,8 @@
 const { app, BrowserWindow } = require('electron')
 const path = require('path')
+const { fileURLToPath } = require('url')
+
+let backendProcess;
 
 if (process.env.NODE_ENV === 'development') {
     try {
@@ -42,6 +45,24 @@ function createWindow() {
         }
     })
 
+    if (!backendProcess) {
+        const backendPath = path.join(__dirname, '../backend/server.js');
+
+        backendProcess = spawn('node', [backendPath], {
+            stdio: 'inherit', // show backend logs in console
+            cwd: path.dirname(backendPath), // make sure backend's relative paths work
+        });
+
+        backendProcess.on('exit', () => {
+            console.log('Backend exited');
+            backendProcess = null;
+        });
+
+        backendProcess.on('error', (err) => {
+            console.error('Failed to start backend:', err);
+        });
+    }
+
     win.webContents.setWindowOpenHandler(({ url }) => {
         return {
             action: 'allow',
@@ -73,5 +94,9 @@ app.whenReady().then(() => {
 })
 
 app.on('window-all-closed', function () {
+    if (backendProcess) {
+        backendProcess.kill(); // stop backend when Electron closes
+        backendProcess = null;
+    }
     if (process.platform !== 'darwin') app.quit()
 })

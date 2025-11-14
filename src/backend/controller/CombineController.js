@@ -13,12 +13,11 @@ export const createRecord = async (req, res) => {
 
 export const getRecords = async (req, res) => {
     try {
-        // Fetch all records from the collection
         const records = await CombinedLeaf.find().lean(); // .lean() returns plain JS objects
 
         res.status(200).json({
             success: true,
-            data: records, // send all records to frontend
+            data: records,
         });
     } catch (err) {
         console.error("Error fetching records:", err);
@@ -30,7 +29,6 @@ export const combineRecords = async (req, res) => {
     try {
         const today = new Date().toISOString().split("T")[0];
 
-        // 2️⃣ Fetch all LeafStation1 records created today
         const records = await LeafStation1.find({
             createdAt: {
                 $gte: new Date(`${today}T00:00:00.000Z`),
@@ -39,17 +37,15 @@ export const combineRecords = async (req, res) => {
         }).lean();
 
         if (!records || records.length === 0) {
-            return res.status(404).json({ success: false, message: "No records found" });
+            return res.status(200).json({ success: true, message: "No records to combine", data: [] });
         }
 
-        // 2️⃣ Filter out entries where bag_count <= 0
         const filtered = records.filter(r => r.bag_count > 0);
 
         if (filtered.length === 0) {
-            return res.status(400).json({ success: false, message: "No valid records (bag_count > 0)" });
+            return res.status(200).json({ success: true, message: "No valid records (bag_count > 0)", data: [] });
         }
 
-        // 3️⃣ Group by membernumber + transportlinename
         const grouped = {};
 
         for (const rec of filtered) {
@@ -60,7 +56,6 @@ export const combineRecords = async (req, res) => {
             grouped[key].push(rec);
         }
 
-        // 4️⃣ Combine numeric fields and prepare new CombinedLeaf documents
         const combinedDocs = Object.values(grouped).map(group => {
             const base = group[0];
 
@@ -94,11 +89,12 @@ export const combineRecords = async (req, res) => {
             };
         });
 
-        // 5️⃣ Clear previous CombinedLeaf records (optional)
         await CombinedLeaf.deleteMany({});
 
-        // 6️⃣ Save all combined results
         const saved = await CombinedLeaf.insertMany(combinedDocs);
+
+        const usedRecordIds = filtered.map((r) => r._id);
+        await LeafStation1.deleteMany({ _id: { $in: usedRecordIds } });
 
         res.status(201).json({
             success: true,

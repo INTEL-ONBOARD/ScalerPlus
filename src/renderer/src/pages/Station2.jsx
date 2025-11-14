@@ -7,10 +7,10 @@ import LineService from "../../../main/services/LineService";
 import MemberService from "../../../main/services/MemberService";
 import CustomAlert from "../components/CustomAlert";
 import { WeightRec } from "../../../main/data/WeightRec";
-import { WeightContext } from "../contexts/WeightContext";
+import SessionContext from "../contexts/UserContext";
 
 export default function Station2() {
-  const [records, setRecords] = useState([]);
+  const { user } = useContext(SessionContext);
 
   const [leftForm, setLeftForm] = useState({
     selectedOperator: "",
@@ -131,7 +131,6 @@ export default function Station2() {
   }, [focusIndex]);
 
   useEffect(() => {
-    //localStorage.removeItem("bagRecords");  //DONT REMOVE THIS YET!!
     const fetchSupervisors = async () => {
       const data = await MemberService.getAllMemberNAmes();
       if (data.length === 0) {
@@ -158,10 +157,8 @@ export default function Station2() {
   useEffect(() => {
     const fetchCombinedRecords = async () => {
       try {
-        // 1️⃣ Trigger backend combination process
         await axios.post("http://localhost:5000/api/combinedleaf/combine");
 
-        // 2️⃣ Fetch all records from CombinedLeaf collection
         const res = await axios.get("http://localhost:5000/api/combinedleaf/");
         if (!res.data.success) {
           console.error("Failed to fetch combined records");
@@ -170,7 +167,6 @@ export default function Station2() {
 
         const records = res.data.data;
 
-        // 3️⃣ Filter records for selected transport line & today’s date
         const filteredData = records.filter(
           (item) =>
             item.transportlinename === leftForm.selectedProcess &&
@@ -291,10 +287,8 @@ export default function Station2() {
           name: name,
         }));
 
-        // 1️⃣ Trigger backend combination process
         await axios.post("http://localhost:5000/api/combinedleaf/combine");
 
-        // 2️⃣ Fetch all records from CombinedLeaf collection
         const res = await axios.get("http://localhost:5000/api/combinedleaf/");
         if (!res.data.success) {
           console.error("Failed to fetch combined records");
@@ -351,6 +345,7 @@ export default function Station2() {
         ...prev,
         error: "Error fetching member data.",
       }));
+      console.error("Error fetching member data:", error);
 
     }
   }
@@ -534,7 +529,7 @@ export default function Station2() {
     );
 
     const record = {
-      leaf_handover_date: new Date().toISOString(),
+      leaf_handover_date: new Date().toLocaleString('sv-SE', { hour12: false }).replace(' ', 'T'),
       factory: leftForm.selectedFactory || "",
       transportlinename: leftForm.selectedProcess,
       transportagent: leftForm.selectedOperator,
@@ -576,19 +571,6 @@ export default function Station2() {
     } catch (err) {
       console.error("Error saving to backend:", err);
     }
-
-    // --- Add to context (and localStorage)
-    //addBagRecord(record);
-    //console.log(record);
-
-    //setAlertMessage("ගෝනි කිරීම සාර්ථකයි!");
-    //setMemberRecords([]);
-    //setMemberSummary(prev =>
-    //prev.filter(r => r.memberId !== memberDet.id)
-    //);
-
-    //const allBagRecords = JSON.parse(localStorage.getItem("bagRecords")) || [];
-    //console.log("📦 All Bag Records:", allBagRecords);
 
     setWeights({
       acceptedO: "",
@@ -665,7 +647,7 @@ export default function Station2() {
 
   const handleGenerate = async () => {
     const data = {
-      createdAt: new Date().toISOString(),
+      createdAt: new Date().toISOString().split("T")[0],
       transportlinename: leftForm.selectedProcess,
     };
     //console.log(data);
@@ -716,7 +698,7 @@ export default function Station2() {
               <label className="block text-black text-2xl mb-1">
                 දළු කිරීම් නිලධාරී
               </label>
-              <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 text-xl font-semibold">pos</p>
+              <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 text-xl font-semibold">{user?.name}</p>
             </div>
 
             <div className="px-4">

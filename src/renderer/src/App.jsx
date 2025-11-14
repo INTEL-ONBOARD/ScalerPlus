@@ -1,13 +1,13 @@
 import React from 'react'
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import IntroScreen from "./pages/introScreen";
-import Login from "./pages/login";
+import IntroScreen from "./pages/IntroScreen";
+import Login from "./pages/Login";
 import CustomerScreen from "./pages/CustomerScreen";
 import Station1 from "./pages/Station1";
 import Station2 from "./pages/Station2";
 import Settings from './pages/Settings';
 import AdminScreen from './pages/AdminScreen';
-import { WeightProvider } from './contexts/WeightContext';
+import { SessionProvider } from './contexts/UserContext';
 
 export default function App() {
     const handleClick = async () => {
@@ -20,7 +20,7 @@ export default function App() {
     }
 
     return (
-        <WeightProvider>
+        <SessionProvider>
             <BrowserRouter>
                 <Routes>
                     <Route path="/" element={<IntroScreen />} />
@@ -32,6 +32,6 @@ export default function App() {
                     <Route path="/admin" element={<AdminScreen />} />
                 </Routes>
             </BrowserRouter>
-        </WeightProvider>
+        </SessionProvider>
     )
 }

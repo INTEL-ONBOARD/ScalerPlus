@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import ExitHeader from "../components/ExitHeader";
 import Header from "../components/Header";
 import Calendar from "react-calendar";
@@ -6,8 +6,10 @@ import "react-calendar/dist/Calendar.css";
 import LineService from "../../../main/services/LineService";
 import CustomAlert from "../components/CustomAlert";
 import MemberService from "../../../main/services/MemberService";
+import SessionContext from "../contexts/UserContext";
 
 export default function AdminScreen() {
+    const { user } = useContext(SessionContext);
     const [date, setDate] = useState(new Date());
     const [error, setError] = useState("");
     const [lines, setLines] = useState([]);
@@ -84,7 +86,7 @@ export default function AdminScreen() {
                         <label className="block text-black text-2xl mb-2">
                             දළු කිරීම් නිලධාරී
                         </label>
-                        <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 text-xl font-semibold">pos</p>
+                        <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 text-xl font-semibold">{user?.name}</p>
 
                         <div className="mt-36 flex justify-center">
                             <div className="overflow-hidden">

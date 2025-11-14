@@ -5,7 +5,7 @@
     "main": "src/main/main.js",
     "scripts": {
         "dev": "concurrently -n BACKEND,FRONTEND,ELECTRON -c red,blue,green \"npm run dev --prefix src/backend\" \"cross-env VITE_PORT=5173 vite --port 5173\" \"wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .\"",
-        "build": "vite build && vite build --ssr && electron-builder",
+        "build": "vite build && electron-builder",
         "start": "electron .",
         "postinstall": "electron-builder install-app-deps || true"
     },
@@ -29,5 +29,22 @@
         "tailwindcss": "^3.4.13",
         "vite": "^5.3.0",
         "wait-on": "^7.0.1"
+    },
+    "build": {
+        "appId": "com.scalerplus.app",
+        "productName": "ScalerPlus",
+        "files": [
+            "dist/**/*",
+            "src/main/**/*",
+            "src/backend/**/*"
+        ],
+        "directories": {
+            "buildResources": "assets"
+        },
+        "win": {
+            "sign": false,
+            "target": "nsis",
+            "icon": "assets/teacoop_logo.ico"
+        }
     }
 }

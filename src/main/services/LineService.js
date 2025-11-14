@@ -1,7 +1,7 @@
 import axios from "axios";
 
 
-const BACKEND_URL = "http://localhost:5000/api/lines";
+const BACKEND_URL = "http://localhost:5000/api/locallines";
 
 class LineService {
     async getAllLines() {
