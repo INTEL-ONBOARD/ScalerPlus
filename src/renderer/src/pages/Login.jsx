@@ -1,12 +1,14 @@
-import React, { useState } from "react";
+import React, { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Eye, EyeOff, ArrowRight } from "lucide-react";
 import logo from "../assets/teacoop_logo.png";
 import ExitHeader from "../components/ExitHeader";
 import CustomAlert from "../components/CustomAlert";
+import SessionContext from "../contexts/UserContext";
 
 export default function Login() {
+    const { setUser, setToken } = useContext(SessionContext);
     const [showPassword, setShowPassword] = useState(false);
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
@@ -14,9 +16,22 @@ export default function Login() {
     const navigate = useNavigate();
 
 
+    const saveLoginLog = async (destination, status) => {
+        try {
+            await axios.post("http://localhost:5000/api/loginlogs", {
+                username,
+                destination,
+                status
+            });
+        } catch (err) {
+            console.error("Failed to save login log:", err);
+        }
+    };
+
     const handleSec1 = async () => {
         if (!username || !password) {
             setAlertMessage("කරුණාකර නිවැරදි තොරතුරු ඇතුලත් කරන්න");
+            saveLoginLog("station1", "failed");
             return;
         }
         try {
@@ -25,11 +40,15 @@ export default function Login() {
             if (res.data.success) {
                 setAlertMessage("ඇතුල් වීම සාර්ථකයි!");
                 //console.log("teacoopToken", res.data.token);
+                saveLoginLog("station1", "success");
+                setUser(res.data.user);
+                setToken(res.data.token);
                 navigate("/station1");
                 window.open("/customer", "_blank");
             }
         } catch (err) {
             setAlertMessage(err.response?.data?.message || "Login failed");
+            saveLoginLog("station1", "failed");
         }
 
     };
@@ -37,6 +56,7 @@ export default function Login() {
     const handleSec2 = async () => {
         if (!username || !password) {
             setAlertMessage("කරුණාකර නිවැරදි තොරතුරු ඇතුලත් කරන්න");
+            saveLoginLog("station2", "failed");
             return;
         }
         try {
@@ -44,11 +64,15 @@ export default function Login() {
 
             if (res.data.success) {
                 setAlertMessage("ඇතුල් වීම සාර්ථකයි!");
+                saveLoginLog("station2", "success");
+                setUser(res.data.user);
+                setToken(res.data.token);
                 //console.log("teacoopToken", res.data.token);
                 navigate("/station2");
             }
         } catch (err) {
             setAlertMessage(err.response?.data?.message || "Login failed");
+            saveLoginLog("station2", "failed");
         }
 
     };
@@ -56,6 +80,7 @@ export default function Login() {
     const handleAdmin = async () => {
         if (!username || !password) {
             setAlertMessage("කරුණාකර නිවැරදි තොරතුරු ඇතුලත් කරන්න");
+            saveLoginLog("admin", "failed");
             return;
         }
         try {
@@ -63,11 +88,27 @@ export default function Login() {
 
             if (res.data.success) {
                 setAlertMessage("ඇතුල් වීම සාර්ථකයි!");
+                saveLoginLog("admin", "success");
+                setUser(res.data.user);
+                setToken(res.data.token);
                 //console.log("teacoopToken", res.data.token);
                 navigate("/admin");
             }
         } catch (err) {
             setAlertMessage(err.response?.data?.message || "Login failed");
+            saveLoginLog("admin", "failed");
+        }
+
+    };
+
+    const handleUpdate = async () => {
+        try {
+            await axios.get("http://localhost:5000/api/localmembers/sync");
+            await axios.get("http://localhost:5000/api/locallines/sync");
+
+            console.log("Members and lines updated successfully");
+        } catch (err) {
+            console.error("Failed to update members or lines:", err);
         }
 
     };
@@ -140,7 +181,8 @@ export default function Login() {
                     </div>
                 </form>
 
-                <button className="absolute bottom-6 right-6 bg-[#2ECC71] text-white text-base px-6 py-2 rounded-xl hover:bg-green-600 transition">
+                <button className="absolute bottom-6 right-6 bg-[#2ECC71] text-white text-base px-6 py-2 rounded-xl hover:bg-green-600 transition"
+                    onClick={handleUpdate}>
                     Update
                 </button>
             </div>

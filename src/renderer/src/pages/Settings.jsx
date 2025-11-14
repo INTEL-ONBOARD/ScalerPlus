@@ -1,11 +1,13 @@
-import React, { useState } from "react";
+import React, { useState, useContext } from "react";
 import ExitHeader from "../components/ExitHeader";
 import Header from "../components/Header";
 import SettingsSidebar from "../components/SettingsSideBar";
 import GeneralSettings from "../components/GeneralSettings";
 import ApplicationSettings from "../components/ApplicationSettings";
+import SessionContext from "../contexts/UserContext";
 
 export default function Settings() {
+    const { user } = useContext(SessionContext);
     const [activeSection, setActiveSection] = useState("general");
 
     const renderSection = () => {

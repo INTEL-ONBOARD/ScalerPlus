@@ -1,9 +1,23 @@
-import dns from "dns";
+import https from "https";
 
-export const isOnline = () => {
+export const isOnline = (timeout = 8000) => {
   return new Promise((resolve) => {
-    dns.lookup("google.com", (err) => {
-      resolve(!err);
+    const req = https.request(
+      {
+        host: "google.com",
+        method: "HEAD",
+        timeout,
+      },
+      () => resolve(true)
+    );
+
+    req.on("timeout", () => {
+      req.destroy();
+      resolve(false);
     });
+
+    req.on("error", () => resolve(false));
+
+    req.end();
   });
 };

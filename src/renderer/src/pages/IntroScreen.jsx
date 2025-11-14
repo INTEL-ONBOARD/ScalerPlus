@@ -3,17 +3,28 @@ import { useNavigate } from "react-router-dom";
 import logo from "../assets/teacoop_logo.png";
 import spinner from "../assets/loding_indicator.png";
 import ExitHeader from "../components/ExitHeader";
+import axios from "axios";
 
 export default function IntroScreen() {
     const navigate = useNavigate();
 
     useEffect(() => {
-        const timer = setTimeout(() => {
-            navigate("/login");
-        }, 3000);
+    const syncAndNavigate = async () => {
+      try {
+        await axios.get("http://localhost:5000/api/localmembers/sync");
+        await axios.get("http://localhost:5000/api/locallines/sync");
+        console.log("Members and lines synced successfully");
+      } catch (err) {
+        console.error("Failed to sync members or lines:", err);
+      }
 
-        return () => clearTimeout(timer);
-    }, [navigate]);
+      setTimeout(() => {
+        navigate("/login");
+      }, 3000);
+    };
+
+    syncAndNavigate();
+  }, [navigate]);
 
     return (
         <div className="flex flex-col w-full h-screen bg-white">

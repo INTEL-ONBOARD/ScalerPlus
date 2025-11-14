@@ -1,11 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useContext } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import logo from "../assets/teacoop_logo.png";
-import logout from "../assets/logout.png";
+import logoutIcon from "../assets/logout.png";
 import settings from "../assets/settings.png";
 import home from "../assets/home.png";
+import SessionContext from "../contexts/UserContext";
 
 export default function Header() {
+    const { logout } = useContext(SessionContext);
     const [time, setTime] = useState(new Date());
     const navigate = useNavigate();
     const location = useLocation();
@@ -16,8 +18,10 @@ export default function Header() {
     }, []);
 
     const handleLogout = () => {
+        logout();
         navigate("/login");
     };
+
 
     const handleSettings = () => {
         navigate("/settings");
@@ -104,7 +108,7 @@ export default function Header() {
                     onClick={handleLogout}
                 >
                     <img
-                        src={logout}
+                        src={logoutIcon}
                         alt="Logout"
                         className="w-12 h-12"
                     />

@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const BACKEND_URL = "http://localhost:5000/api/members";
+const BACKEND_URL = "http://localhost:5000/api/localmembers";
 
 class MemberService {
     async getAllMemberNAmes() {

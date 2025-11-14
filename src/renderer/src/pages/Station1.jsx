@@ -8,9 +8,10 @@ import MemberService from "../../../main/services/MemberService";
 import CustomAlert from "../components/CustomAlert";
 import { num, handleAcceptedOrGoldChange, handleSubfieldChange } from "../../../main/utils/WeightUtil";
 import { WeightRec } from "../../../main/data/WeightRec";
-import { WeightContext } from "../contexts/WeightContext";
+import SessionContext from "../contexts/UserContext";
 
 export default function Station1() {
+    const { user } = useContext(SessionContext);
     const [records, setRecords] = useState([]);
 
     const [leftForm, setLeftForm] = useState({
@@ -419,7 +420,7 @@ export default function Station1() {
         }
 
         const record = {
-            leaf_handover_date: new Date().toISOString(),
+            leaf_handover_date: new Date().toLocaleString('sv-SE', { hour12: false }).replace(' ', 'T'),
             factory: leftForm.selectedFactory || "",
             transportlinename: leftForm.selectedProcess,
             transportagent: leftForm.selectedOperator,
@@ -551,7 +552,7 @@ export default function Station1() {
                             <label className="block text-black text-2xl mb-1">
                                 දළු කිරීම් නිලධාරී
                             </label>
-                            <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 text-xl font-semibold">pos</p>
+                            <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 text-xl font-semibold">{user?.name}</p>
                         </div>
 
                         <div className="px-4">

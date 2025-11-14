@@ -12,14 +12,12 @@ export const generateLineReport = async (req, res) => {
       });
     }
 
-    // ✅ Convert date string to Date object and create a date range
     const startOfDay = new Date(createdAt);
     startOfDay.setHours(0, 0, 0, 0);
 
     const endOfDay = new Date(createdAt);
     endOfDay.setHours(23, 59, 59, 999);
 
-    // ✅ Fetch all records from the given line & within the date range
     const records = await LeafStation2.find({
       transportlinename,
       createdAt: { $gte: startOfDay, $lte: endOfDay },
@@ -32,7 +30,6 @@ export const generateLineReport = async (req, res) => {
       });
     }
 
-    // ✅ Generate PDF
     const file = await generateReport({
       createdAt,
       transportlinename,
