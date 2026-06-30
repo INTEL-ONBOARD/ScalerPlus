@@ -1,12 +1,27 @@
-import mongoose from "mongoose";
+import mysql from 'mysql2/promise';
+import dotenv from 'dotenv';
 
+dotenv.config();
+
+// Create the connection pool
+export const pool = mysql.createPool({
+  host: process.env.DB_HOST || 'localhost',
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD || '',
+  database: process.env.DB_NAME || 'weight_master_db',
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0
+});
+
+// Function to test connection when server starts
 export const connectDB = async () => {
   try {
-    await mongoose.connect(process.env.MONGO_URI);
-    console.log("✅ MongoDB connected successfully");
+    const connection = await pool.getConnection();
+    console.log('✅ MySQL connected successfully');
+    connection.release();
   } catch (error) {
-    console.error("❌ MongoDB connection failed:", error);
-    process.exit(1);
+    console.error('❌ MySQL connection failed:', error.message);
+    process.exit(1); // Stop the app if database is not connected
   }
 };
-
