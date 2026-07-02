@@ -13,10 +13,19 @@ export default function Login() {
     const [alertMessage, setAlertMessage] = useState("");
     const navigate = useNavigate();
 
+    
+    const saveUserData = (data) => {
+        if (data.user) {
+            localStorage.setItem("user", JSON.stringify(data.user));
+        }
+        if (data.token) {
+            localStorage.setItem("token", data.token);
+        }
+    };
 
     const handleSec1 = async () => {
         if (!username || !password) {
-            setAlertMessage("කරුණාකර නිවැරදි තොරතුරු ඇතුලත් කරන්න");
+            setAlertMessage("කරුණාකර නිවැරදි තොරතුරු ඇතුලත් කරන්න");
             return;
         }
         try {
@@ -24,19 +33,18 @@ export default function Login() {
 
             if (res.data.success) {
                 setAlertMessage("ඇතුල් වීම සාර්ථකයි!");
-                //console.log("teacoopToken", res.data.token);
+                saveUserData(res.data); 
                 navigate("/station1");
                 window.open("/customer", "_blank");
             }
         } catch (err) {
             setAlertMessage(err.response?.data?.message || "Login failed");
         }
-
     };
 
     const handleSec2 = async () => {
         if (!username || !password) {
-            setAlertMessage("කරුණාකර නිවැරදි තොරතුරු ඇතුලත් කරන්න");
+            setAlertMessage("කරුණාකර නිවැරදි තොරතුරු ඇතුලත් කරන්න");
             return;
         }
         try {
@@ -44,18 +52,17 @@ export default function Login() {
 
             if (res.data.success) {
                 setAlertMessage("ඇතුල් වීම සාර්ථකයි!");
-                //console.log("teacoopToken", res.data.token);
+                saveUserData(res.data); 
                 navigate("/station2");
             }
         } catch (err) {
             setAlertMessage(err.response?.data?.message || "Login failed");
         }
-
     };
 
     const handleAdmin = async () => {
         if (!username || !password) {
-            setAlertMessage("කරුණාකර නිවැරදි තොරතුරු ඇතුලත් කරන්න");
+            setAlertMessage("කරුණාකර නිවැරදි තොරතුරු ඇතුලත් කරන්න");
             return;
         }
         try {
@@ -63,13 +70,12 @@ export default function Login() {
 
             if (res.data.success) {
                 setAlertMessage("ඇතුල් වීම සාර්ථකයි!");
-                //console.log("teacoopToken", res.data.token);
+                saveUserData(res.data); 
                 navigate("/admin");
             }
         } catch (err) {
             setAlertMessage(err.response?.data?.message || "Login failed");
         }
-
     };
 
     return (
@@ -128,7 +134,6 @@ export default function Login() {
                                 <ArrowRight size={24} className="ml-2" />  ගෝනි කිරීම
                             </button>
                         </div>
-
 
                         <button
                             type="button"
