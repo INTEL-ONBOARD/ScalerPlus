@@ -4,6 +4,8 @@ import Header from "../components/Header";
 import SettingsSidebar from "../components/SettingsSideBar";
 import GeneralSettings from "../components/GeneralSettings";
 import ApplicationSettings from "../components/ApplicationSettings";
+import TransactionView from "../components/TransactionView"; 
+import LineSummary from "../components/LineSummary";         
 
 export default function Settings() {
     const [activeSection, setActiveSection] = useState("general");
@@ -13,8 +15,13 @@ export default function Settings() {
             case "general":
                 return <GeneralSettings />;
             case "application":
-            default:
                 return <ApplicationSettings />;
+            case "transaction":
+                return <TransactionView />; 
+            case "line":
+                return <LineSummary />;    
+            default:
+                return <GeneralSettings />;
         }
     };
 

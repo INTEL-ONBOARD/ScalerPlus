@@ -3,8 +3,6 @@ import axios from "axios";
 import ExitHeader from "../components/ExitHeader";
 import Header from "../components/Header";
 import qr from "../assets/qr_icon.png";
-import LineService from "../../../main/services/LineService";
-import MemberService from "../../../main/services/MemberService";
 import CustomAlert from "../components/CustomAlert";
 import { num, handleAcceptedOrGoldChange, handleSubfieldChange } from "../../../main/utils/WeightUtil";
 import { WeightRec } from "../../../main/data/WeightRec";
@@ -12,11 +10,12 @@ import { WeightContext } from "../contexts/WeightContext";
 
 export default function Station1() {
     const [records, setRecords] = useState([]);
+    const [loggedUser, setLoggedUser] = useState("Loading...");
 
     const [leftForm, setLeftForm] = useState({
         selectedOperator: "",
         selectedProcess: "",
-        weight: 52.8,
+        weight: 0.00,
         weightStatus: undefined,
     });
     const [weights, setWeights] = useState({
@@ -66,6 +65,22 @@ export default function Station1() {
         waterRef,
         middleConfirmRef,
     ];
+
+
+    useEffect(() => {
+        try {
+            const storedUser = localStorage.getItem("user");
+            if (storedUser) {
+                const userObj = JSON.parse(storedUser);
+
+                setLoggedUser(userObj.email || "Unknown User");
+            } else {
+                setLoggedUser("No User");
+            }
+        } catch (error) {
+            setLoggedUser("Error");
+        }
+    }, []);
 
     useEffect(() => {
         const eventSource = new EventSource("http://localhost:5000/api/weight/stream");
@@ -128,25 +143,28 @@ export default function Station1() {
     }, [focusIndex]);
 
     useEffect(() => {
-        const fetchSupervisors = async () => {
-            const data = await MemberService.getAllMemberNAmes();
-            if (data.length === 0) {
-                setError("No supervisors found or an error occurred.");
-            }
-            setSupervisors(data);
-        }
+        const fetchDropdownData = async () => {
+            try {
+                // Fetch Usernames (අධීක්ෂණය)
+                const userRes = await axios.get("http://localhost:5000/api/dropdown/users");
+                if (userRes.data.success) {
+                    setSupervisors(userRes.data.data);
+                }
 
-        const fetchLines = async () => {
-            const data = await LineService.getAllLines();
-            if (data.length === 0) {
-                setError("No lines found or an error occurred.");
+                // Fetch LineNames (ප්‍රවාහන මාර්ගය)
+                const lineRes = await axios.get("http://localhost:5000/api/dropdown/lines");
+                if (lineRes.data.success) {
+                    setLines(lineRes.data.data);
+                }
+            } catch (err) {
+                setError("Dropdown දත්ත ලබා ගැනීමේ ගැටළුවක්.");
+                console.error(err);
             }
-            setLines(data);
-        }
+        };
 
-        fetchSupervisors();
-        fetchLines();
+        fetchDropdownData();
     }, []);
+    // =========================================================
 
     useEffect(() => {
         const fetchRecords = async () => {
@@ -300,6 +318,9 @@ export default function Station1() {
 
         if (!id) return;
         try {
+            // NOTE: Ensure MemberService is also updated if it connects to Mongo
+            // Since this is another service, if it fails, you might need an API for this too.
+            // But for now, we will leave it as is per your request.
             const name = await MemberService.getMemberNameById(Number(id));
             if (name) {
                 setMemberDet(prev => ({
@@ -423,7 +444,7 @@ export default function Station1() {
             factory: leftForm.selectedFactory || "",
             transportlinename: leftForm.selectedProcess,
             transportagent: leftForm.selectedOperator,
-            leaf_weight_officer: leftForm.selectedOperator,
+            leaf_weight_officer: loggedUser, 
             supervisor: leftForm.selectedOperator,
             membernumber: memberDet.id,
             premembernumber: memberDet.previousId || "",
@@ -441,7 +462,7 @@ export default function Station1() {
             box_weight: 0,
             final_green_leaf_count: parseInt(weights.normal) || 0,
             final_gold_leaf_count: parseInt(weights.gold) || 0,
-            updated_user: leftForm.selectedOperator || "",
+            updated_user: loggedUser || "",
         };
         try {
             // --- Send record to backend
@@ -505,7 +526,7 @@ export default function Station1() {
     const today = new Date().toISOString().split("T")[0]; // "YYYY-MM-DD"
 
     const filteredRecords = records.filter((r) => {
-        const recordDate = r.createdAt ? r.createdAt.split("T")[0] : null; // use Mongoose's auto timestamp
+        const recordDate = r.createdAt ? r.createdAt.split("T")[0] : null; 
         return recordDate === today;
     });
 
@@ -551,7 +572,8 @@ export default function Station1() {
                             <label className="block text-black text-2xl mb-1">
                                 දළු කිරීම් නිලධාරී
                             </label>
-                            <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 text-xl font-semibold">pos</p>
+                            
+                            <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 text-xl font-semibold">{loggedUser}</p>
                         </div>
 
                         <div className="px-4">
@@ -585,8 +607,9 @@ export default function Station1() {
                                 className="w-full border rounded-xl px-2 py-3 text-xl outline-none"
                             >
                                 <option value=""></option>
-                                {lines.map((line) => (
-                                    <option key={line.id} value={line.line_name}>{line.line_name}</option>
+                                {/* අලුත් Line mapping එක */}
+                                {lines.map((lineName, index) => (
+                                    <option key={index} value={lineName}>{lineName}</option>
                                 ))}
                             </select>
                         </div>
@@ -594,7 +617,7 @@ export default function Station1() {
 
                     <div className="flex flex-col w-full border-2 border-green-500 rounded-2xl pt-20 p-6 b-6">
                         <div className="flex flex-row items-end justify-start gap-2 mr-6">
-                            <p className="text-8xl font-bold text-black">{leftForm.weight.toFixed(1)}</p>
+                            <p className="text-8xl font-bold text-black">{leftForm.weight.toFixed(2)}</p>
                             <p className="text-4xl font-bold text-gray-500">KG</p>
                         </div>
 

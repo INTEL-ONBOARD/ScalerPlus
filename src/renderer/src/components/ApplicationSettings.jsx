@@ -1,55 +1,67 @@
 import React from "react";
 
 export default function ApplicationSettings() {
-    return (
-        <div className="w-full">
-            <h2 className="text-2xl font-semibold mb-10">Application Settings</h2>
+    
+    const Toggle = () => <div className="w-12 h-6 bg-gray-300 rounded-full cursor-pointer relative"><div className="w-6 h-6 bg-white rounded-full shadow absolute"></div></div>;
 
-            <div className="flex flex-col gap-4 w-1/2">
-                <div>
-                    <label className="block text-lg mb-1">
-                        DB Configuration Path
-                    </label>
-                    <div className="flex justify-between">
-                        <input
-                            type="text"
-                            className="border border-gray-300 rounded-lg px-3 text-lg py-1 w-3/4 outline-none"
-                            placeholder="Select file path..."
-                        />
-                        <button className="bg-green-500 text-white text-lg px-4 rounded-lg">
-                            Choose File
-                        </button>
-                    </div>
+    return (
+        <div className="w-full bg-white p-6">
+            <h2 className="text-2xl font-bold mb-8">Application Settings</h2>
+
+            <div className="space-y-6">
+                {/* DB Config */}
+                <div className="flex items-center gap-4">
+                    <label className="w-48">DB Configuration Path</label>
+                    <input type="text" placeholder="Select file path..." className="border border-gray-300 rounded-lg px-4 py-2 w-96" />
+                    <button className="bg-green-500 text-white px-6 py-2 rounded-lg">Choose File</button>
                 </div>
 
-                {[
-                    "Running on Background",
-                    "Enable Secondary Screen",
-                    "Allow Notifications",
-                    "Automatic Updates",
-                ].map((label, index) => (
-                    <div
-                        key={index}
-                        className="flex justify-between items-center pb-2"
-                    >
-                        <span className="text-lg mb-1">{label}</span>
-                        <input type="checkbox" className="toggle-checkbox" />
+                {/* Toggles */}
+                {[ "Running on Background", "Enable Secondary Screen", "Generate Reports", "Automatic Updates" ].map(label => (
+                    <div key={label} className="flex items-center gap-4">
+                        <label className="w-48">{label}</label>
+                        <Toggle />
                     </div>
                 ))}
 
-                {/* Buttons */}
-                <div className="flex flex-col gap-3 mt-4">
-                    <div className="flex justify-between">
-                        <span className="text-lg mb-1">Cloud synchronize transactions</span>
-                        <button className="bg-green-500 text-white text-lg w-3/12 py-1 px-4 rounded-lg hover:bg-green-600 transition">
-                            Sync
-                        </button>
+                <hr className="my-4" />
+
+                {/* Actions */}
+                <div className="flex items-center gap-4">
+                    <label className="w-48">Cloud synchronize transactions</label>
+                    <button className="bg-green-500 text-white px-8 py-2 rounded-lg">Sync</button>
+                    <span className="text-gray-500 ml-4">App version: v1.0.0</span>
+                </div>
+                
+                <div className="flex items-center gap-4">
+                    <div className="w-48"></div>
+                    <button className="bg-green-500 text-white px-6 py-2 rounded-lg">Check for App Update</button>
+                </div>
+
+                <div className="flex items-center gap-4">
+                    <label className="w-48">Verify databases</label>
+                    <button className="bg-green-500 text-white px-8 py-2 rounded-lg">Verify DB</button>
+                </div>
+
+                <hr className="my-4" />
+
+                {/* COM Port */}
+                <div className="space-y-4">
+                    <h3 className="font-bold text-lg">COM Port Settings</h3>
+                    <div className="flex items-center gap-4">
+                        <label className="w-48">Select COM Port:</label>
+                        <select className="border border-gray-300 rounded-lg px-4 py-2 w-32"><option>COM3</option></select>
+                        <button className="bg-blue-500 text-white px-6 py-2 rounded-lg">Refresh</button>
+                        <button className="bg-purple-500 text-white px-6 py-2 rounded-lg">Test Port</button>
+                        <button className="bg-orange-500 text-white px-6 py-2 rounded-lg">Auto Detect</button>
                     </div>
-                    <div className="flex justify-between">
-                        <span className="text-lg mb-1">Check for cloud updates</span>
-                        <button className="bg-green-500 text-white text-lg w-3/12 py-1 px-4 rounded-lg hover:bg-green-600 transition">
-                            Update
-                        </button>
+                    <div className="flex items-center gap-4">
+                        <label className="w-48">Connection Status:</label>
+                        <span className="flex items-center gap-2"><div className="w-3 h-3 bg-red-500 rounded-full"></div> No COM ports available</span>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <label className="w-48">Last Data Received:</label>
+                        <input type="text" disabled placeholder="No data received yet" className="border border-gray-300 rounded-lg px-4 py-2 w-64 bg-gray-100" />
                     </div>
                 </div>
             </div>
