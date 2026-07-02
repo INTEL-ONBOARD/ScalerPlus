@@ -142,9 +142,6 @@ export default function Station1() {
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [focusIndex]);
 
-    // =========================================================
-    // Dropdown Data Fetching - අලුත් MySQL API එකට කතා කරනවා
-    // =========================================================
     useEffect(() => {
         const fetchDropdownData = async () => {
             try {
