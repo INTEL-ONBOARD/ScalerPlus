@@ -16,11 +16,29 @@ export default function ApplicationSettings() {
                     <button className="bg-green-500 text-white px-6 py-2 rounded-lg">Choose File</button>
                 </div>
 
-                {/* Toggles */}
+                {/* Toggles & Buttons */}
                 {[ "Running on Background", "Enable Secondary Screen", "Generate Reports", "Automatic Updates" ].map(label => (
                     <div key={label} className="flex items-center gap-4">
                         <label className="w-48">{label}</label>
-                        <Toggle />
+                        
+                     
+                        {label !== "Generate Reports" && label !== "Automatic Updates" && (
+                            <Toggle />
+                        )}
+                        
+                    
+                        {label === "Generate Reports" && (
+                            <button className="bg-green-500 hover:bg-green-600 text-white px-6 py-1.5 rounded-lg transition">
+                                View
+                            </button>
+                        )}
+
+                        
+                        {label === "Automatic Updates" && (
+                            <button className="bg-green-500 hover:bg-green-600 text-white px-6 py-1.5 rounded-lg transition">
+                                Update
+                            </button>
+                        )}
                     </div>
                 ))}
 

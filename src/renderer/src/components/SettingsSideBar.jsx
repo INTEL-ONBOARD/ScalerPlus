@@ -3,7 +3,6 @@ import settingsIcon from "../assets/settings_icon.png";
 
 export default function SettingsSidebar({ activeSection, onSelect }) {
     const menuItems = [
-        { id: "general", label: "General View" },
         { id: "application", label: "Application Settings" },
         { id: "transaction", label: "Transaction View" },
         { id: "line", label: "Line Summary" },

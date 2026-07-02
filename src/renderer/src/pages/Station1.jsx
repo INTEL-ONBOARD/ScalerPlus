@@ -145,13 +145,13 @@ export default function Station1() {
     useEffect(() => {
         const fetchDropdownData = async () => {
             try {
-                // Fetch Usernames (අධීක්ෂණය)
+                
                 const userRes = await axios.get("http://localhost:5000/api/dropdown/users");
                 if (userRes.data.success) {
                     setSupervisors(userRes.data.data);
                 }
 
-                // Fetch LineNames (ප්‍රවාහන මාර්ගය)
+                
                 const lineRes = await axios.get("http://localhost:5000/api/dropdown/lines");
                 if (lineRes.data.success) {
                     setLines(lineRes.data.data);
@@ -317,29 +317,33 @@ export default function Station1() {
         }));
 
         if (!id) return;
+        
         try {
-            // NOTE: Ensure MemberService is also updated if it connects to Mongo
-            // Since this is another service, if it fails, you might need an API for this too.
-            // But for now, we will leave it as is per your request.
-            const name = await MemberService.getMemberNameById(Number(id));
-            if (name) {
+        
+            const res = await axios.get(`http://localhost:5000/api/members/${id}`);
+            
+            if (res.data.success && res.data.data) {
+                
                 setMemberDet(prev => ({
                     ...prev,
-                    name: name,
-                }));
-            }
-            else {
-                setMemberDet(prev => ({
-                    ...prev,
-                    error: "Member not found.",
+                    name: res.data.data.CustomNameWithInitials,
                 }));
             }
         } catch (error) {
-            setMemberDet(prev => ({
-                ...prev,
-                error: "Error fetching member data.",
-            }));
-
+            console.error("Error fetching member data:", error);
+            
+            
+            if (error.response && error.response.status === 404) {
+                setMemberDet(prev => ({
+                    ...prev,
+                    error: "සාමාජිකයා සොයාගත නොහැක",
+                }));
+            } else {
+                setMemberDet(prev => ({
+                    ...prev,
+                    error: "Error fetching member data.",
+                }));
+            }
         }
     }
 
@@ -525,14 +529,22 @@ export default function Station1() {
 
     const today = new Date().toISOString().split("T")[0]; // "YYYY-MM-DD"
 
+    
     const filteredRecords = records.filter((r) => {
-        const recordDate = r.createdAt ? r.createdAt.split("T")[0] : null; 
+       
+        const dateString = r.leaf_handover_date || r.createdAt; 
+        const recordDate = dateString ? dateString.split("T")[0] : null; 
         return recordDate === today;
     });
 
+    
     const filteredMemberRecords = records.filter((r) => {
-        const recordDate = r.createdAt ? r.createdAt.split("T")[0] : null;
-        const matchesMember = memberDet.id ? r.membernumber === memberDet.id : false;
+        const dateString = r.leaf_handover_date || r.createdAt;
+        const recordDate = dateString ? dateString.split("T")[0] : null;
+        
+        
+        const matchesMember = memberDet.id ? String(r.membernumber) === String(memberDet.id) : false;
+        
         return matchesMember && recordDate === today;
     });
 
@@ -607,7 +619,7 @@ export default function Station1() {
                                 className="w-full border rounded-xl px-2 py-3 text-xl outline-none"
                             >
                                 <option value=""></option>
-                                {/* අලුත් Line mapping එක */}
+                               
                                 {lines.map((lineName, index) => (
                                     <option key={index} value={lineName}>{lineName}</option>
                                 ))}
@@ -640,7 +652,7 @@ export default function Station1() {
                     </div>
                 </div>
 
-                <div className="border ring-1 border-gray-500 rounded-xl p-4 bg-gray-50 mx-3 space-y-4 shadow-sm mb-24 outline-none">
+                <div className="border-2 border-green-500 rounded-xl p-4 bg-gray-50 mx-3 space-y-4 shadow-sm mb-24 outline-none">
                     <div className="flex items-end justify-between gap-3">
                         <div className="flex flex-col">
                             <label className="text-2xl text-black mb-1">සාමාජික අංකය</label>
@@ -822,26 +834,27 @@ export default function Station1() {
                                     {filteredMemberRecords.map((row, index) => (
                                         <tr
                                             key={index}
-                                            className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300 py-1"
+                                            
+                                            className="bg-[#f0f6ff] hover:bg-blue-100 text-blue-600 font-medium shadow-sm transition-colors"
                                         >
-                                            <td className="py-2">{index + 1}</td>
-                                            <td className="py-2">{row.bag_count}</td>
-                                            <td className="py-2">{row.box_count}</td>
-                                            <td className="py-2">{row.gold_leaf_weight}</td>
-                                            <td className="py-2">{row.nomal_leaf_weight}</td>
-                                            <td className="py-2">{row.total_weight}</td>
+                                            
+                                            <td className="py-3 first:rounded-l-full">{index + 1}</td>
+                                            <td className="py-3">{row.bag_count}</td>
+                                            <td className="py-3">{row.box_count}</td>
+                                            <td className="py-3">{row.gold_leaf_weight}</td>
+                                            <td className="py-3">{row.nomal_leaf_weight}</td>
+                                            <td className="py-3 last:rounded-r-full">{row.total_weight}</td>
                                         </tr>
                                     ))}
-                                    {/* add some bottom padding so rows don't hide behind sticky footer */}
                                     <tr className="h-12"><td colSpan={6} /></tr>
                                 </tbody>
                             </table>
                         </div>
 
-                        <div className="absolute left-0 right-0 bottom-0 z-30 p-3 rounded-xl">
-                            <table className="w-full text-lg text-center text-blue-600 border-collapse table-fixed shadow-md rounded-lg bg-gray-400 font-bold">
+                       
+                        <div className="absolute left-0 right-0 bottom-0 z-30 p-3">
+                            <table className="w-full text-lg text-center text-blue-600 border-collapse table-fixed shadow-md rounded-full bg-gray-300 font-bold overflow-hidden">
                                 <colgroup>
-                                    {/* same widths as above */}
                                     <col style={{ width: "8%" }} />
                                     <col style={{ width: "16%" }} />
                                     <col style={{ width: "16%" }} />
@@ -849,10 +862,9 @@ export default function Station1() {
                                     <col style={{ width: "20%" }} />
                                     <col style={{ width: "20%" }} />
                                 </colgroup>
-
                                 <tbody>
                                     <tr className="py-1">
-                                        <td className="py-2">-</td>
+                                        <td className="py-2 text-sm text-gray-500">මාර්ග තොරතුරු</td>
                                         <td className="py-2">{sumTable1.bag_count}</td>
                                         <td className="py-2">{sumTable1.box_count}</td>
                                         <td className="py-2">{sumTable1.gold_leaf_weight}</td>
@@ -890,14 +902,15 @@ export default function Station1() {
                                     {filteredRecords.map((row, index) => (
                                         <tr
                                             key={index}
-                                            className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300 py-1"
+                                           
+                                            className="bg-[#f0f6ff] hover:bg-blue-100 text-blue-600 font-medium shadow-sm transition-colors"
                                         >
-                                            <td className="py-2">{row.membernumber}</td>
-                                            <td className="py-2">{row.bag_count}</td>
-                                            <td className="py-2">{row.box_count}</td>
-                                            <td className="py-2">{row.gold_leaf_weight}</td>
-                                            <td className="py-2">{row.nomal_leaf_weight}</td>
-                                            <td className="py-2">{row.total_weight}</td>
+                                            <td className="py-3 first:rounded-l-full">{row.membernumber}</td>
+                                            <td className="py-3">{row.bag_count}</td>
+                                            <td className="py-3">{row.box_count}</td>
+                                            <td className="py-3">{row.gold_leaf_weight}</td>
+                                            <td className="py-3">{row.nomal_leaf_weight}</td>
+                                            <td className="py-3 last:rounded-r-full">{row.total_weight}</td>
                                         </tr>
                                     ))}
                                     <tr className="h-12"><td colSpan={6} /></tr>
@@ -905,21 +918,20 @@ export default function Station1() {
                             </table>
                         </div>
 
-                        <div className="absolute left-0 right-0 bottom-0 z-30 p-3 rounded-xl">
-                            <table className="w-full text-lg text-center text-blue-600 border-collapse table-fixed shadow-md rounded-lg bg-gray-400 font-bold">
+                        
+                        <div className="absolute left-0 right-0 bottom-0 z-30 p-3">
+                            <table className="w-full text-lg text-center text-blue-700 border-collapse table-fixed shadow-md rounded-full bg-[#ffcc00] font-bold overflow-hidden">
                                 <colgroup>
-                                    {/* same widths as above */}
-                                    <col style={{ width: "8%" }} />
-                                    <col style={{ width: "16%" }} />
+                                    <col style={{ width: "12%" }} /> 
+                                    <col style={{ width: "12%" }} />
                                     <col style={{ width: "16%" }} />
                                     <col style={{ width: "20%" }} />
                                     <col style={{ width: "20%" }} />
                                     <col style={{ width: "20%" }} />
                                 </colgroup>
-
                                 <tbody>
                                     <tr className="py-1">
-                                        <td className="py-2">{sumTable2.membernumber}</td>
+                                        <td className="py-2 text-sm text-gray-700">සම්පූර්ණ තොරතුරු</td>
                                         <td className="py-2">{sumTable2.bag_count}</td>
                                         <td className="py-2">{sumTable2.box_count}</td>
                                         <td className="py-2">{sumTable2.gold_leaf_weight}</td>
