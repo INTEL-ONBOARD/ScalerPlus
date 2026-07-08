@@ -1,6 +1,8 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 
 export default function ApplicationSettings() {
+    const navigate = useNavigate();
     
     const Toggle = () => <div className="w-12 h-6 bg-gray-300 rounded-full cursor-pointer relative"><div className="w-6 h-6 bg-white rounded-full shadow absolute"></div></div>;
 
@@ -28,7 +30,10 @@ export default function ApplicationSettings() {
                         
                     
                         {label === "Generate Reports" && (
-                            <button className="bg-green-500 hover:bg-green-600 text-white px-6 py-1.5 rounded-lg transition">
+                            <button
+                                onClick={() => navigate("/reports")}
+                                className="bg-green-500 hover:bg-green-600 text-white px-6 py-1.5 rounded-lg transition"
+                            >
                                 View
                             </button>
                         )}
