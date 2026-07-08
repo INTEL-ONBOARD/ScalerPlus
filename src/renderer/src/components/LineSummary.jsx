@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import axios from "axios";
 
 const API_BASE = "http://localhost:5000";
@@ -13,7 +13,7 @@ export default function LineSummary() {
   const todayStr = new Date().toISOString().slice(0, 10);
 
   // ── filter state ──────────────────────────────────────────────────────────
-  const [date,     setDate]     = useState("");
+  const [date,     setDate]     = useState(todayStr);
 
   // ── data state ────────────────────────────────────────────────────────────
   const [rows,     setRows]     = useState([]);
@@ -48,13 +48,24 @@ export default function LineSummary() {
     }
   }, [date]);
 
+  // ── auto-fetch on mount with today's date ─────────────────────────────────
+  useEffect(() => {
+    fetchData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // ── clear ─────────────────────────────────────────────────────────────────
   const handleClear = () => {
-    setDate("");
+    setDate(todayStr);
     setRows([]);
     setError(null);
     setSearched(false);
   };
+
+  // ── number formatting helpers ─────────────────────────────────────────────
+  // KG columns: 2 decimal places. Count columns: integer (no decimals).
+  const fmtKg  = (v) => Number(v).toFixed(2);
+  const fmtInt = (v) => Number(v).toFixed(0);
 
   // ── derived totals ────────────────────────────────────────────────────────
   const totals = {
@@ -144,16 +155,16 @@ export default function LineSummary() {
               rows.map((row, idx) => (
                 <tr key={idx} className="odd:bg-white even:bg-gray-50 hover:bg-green-50 transition-colors">
                   <td className="p-2 border font-medium text-left">{row.lineName}</td>
-                  <td className="p-2 border text-blue-700 font-bold">{row.totalKg}</td>
-                  <td className="p-2 border text-blue-700">{row.boxes}</td>
-                  <td className="p-2 border text-blue-700">{row.bags}</td>
-                  <td className="p-2 border text-blue-700">{row.gold}</td>
-                  <td className="p-2 border text-blue-700">{row.green}</td>
-                  <td className="p-2 border text-blue-700">{row.net}</td>
-                  <td className="p-2 border text-red-600">{row.watered}</td>
-                  <td className="p-2 border text-red-600">{row.matured}</td>
-                  <td className="p-2 border text-red-600">{row.rotten}</td>
-                  <td className="p-2 border text-red-600">{row.rejected}</td>
+                  <td className="p-2 border text-blue-700 font-bold">{fmtKg(row.totalKg)}</td>
+                  <td className="p-2 border text-blue-700">{fmtInt(row.boxes)}</td>
+                  <td className="p-2 border text-blue-700">{fmtInt(row.bags)}</td>
+                  <td className="p-2 border text-blue-700">{fmtKg(row.gold)}</td>
+                  <td className="p-2 border text-blue-700">{fmtKg(row.green)}</td>
+                  <td className="p-2 border text-blue-700">{fmtInt(row.net)}</td>
+                  <td className="p-2 border text-red-600">{fmtKg(row.watered)}</td>
+                  <td className="p-2 border text-red-600">{fmtKg(row.matured)}</td>
+                  <td className="p-2 border text-red-600">{fmtKg(row.rotten)}</td>
+                  <td className="p-2 border text-red-600">{fmtKg(row.rejected)}</td>
                 </tr>
               ))
             )}
@@ -162,16 +173,16 @@ export default function LineSummary() {
           <tfoot className="bg-gray-200 font-bold sticky bottom-0">
             <tr>
               <td className="p-3 border">Total</td>
-              <td className="p-3 border text-blue-600">{totals.totalKg}</td>
-              <td className="p-3 border text-blue-600">{totals.boxes}</td>
-              <td className="p-3 border text-blue-600">{totals.bags}</td>
-              <td className="p-3 border text-blue-600">{totals.gold}</td>
-              <td className="p-3 border text-blue-600">{totals.green}</td>
-              <td className="p-3 border text-blue-600">{totals.net}</td>
-              <td className="p-3 border text-red-600">{totals.watered}</td>
-              <td className="p-3 border text-red-600">{totals.matured}</td>
-              <td className="p-3 border text-red-600">{totals.rotten}</td>
-              <td className="p-3 border text-red-600">{totals.rejected}</td>
+              <td className="p-3 border text-blue-600">{fmtKg(totals.totalKg)}</td>
+              <td className="p-3 border text-blue-600">{fmtInt(totals.boxes)}</td>
+              <td className="p-3 border text-blue-600">{fmtInt(totals.bags)}</td>
+              <td className="p-3 border text-blue-600">{fmtKg(totals.gold)}</td>
+              <td className="p-3 border text-blue-600">{fmtKg(totals.green)}</td>
+              <td className="p-3 border text-blue-600">{fmtInt(totals.net)}</td>
+              <td className="p-3 border text-red-600">{fmtKg(totals.watered)}</td>
+              <td className="p-3 border text-red-600">{fmtKg(totals.matured)}</td>
+              <td className="p-3 border text-red-600">{fmtKg(totals.rotten)}</td>
+              <td className="p-3 border text-red-600">{fmtKg(totals.rejected)}</td>
             </tr>
           </tfoot>
         </table>

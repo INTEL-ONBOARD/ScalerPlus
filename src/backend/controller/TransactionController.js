@@ -79,7 +79,15 @@ export const getTransactions = async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/transactions/line-summary
 // Query params: date (YYYY-MM-DD, required)
-// Groups by linename, returns SUM() per line for the given date
+//
+// Returns ALL unique linenames from finaltransactiondata.
+// For the selected date it returns SUMs; lines with no activity that day
+// receive zeros via COALESCE() — never NULL.
+//
+// SQL strategy:
+//   1. Subquery `all_lines` → DISTINCT linename from finaltransactiondata
+//   2. LEFT JOIN with aggregated rows filtered by the chosen date
+//   3. COALESCE(agg_col, 0) converts NULL → 0 for lines with no activity
 // ─────────────────────────────────────────────────────────────────────────────
 export const getLineSummary = async (req, res) => {
   try {
@@ -93,33 +101,48 @@ export const getLineSummary = async (req, res) => {
 
     const sql = `
       SELECT
-        linename,
-        SUM(real_value)               AS total_kg,
-        SUM(box_count)                AS total_boxes,
-        SUM(bag_count)                AS total_bags,
-        SUM(total_gold_leaf_weight)   AS total_gold,
-        SUM(actual_nomal_leaf_weight) AS total_green,
-        SUM(actual_nomal_leaf_weight) AS total_net,
-        SUM(water)                    AS total_watered,
-        SUM(morapuwata)               AS total_matured,
-        SUM(thambimata)               AS total_rotten,
-        SUM(reject)                   AS total_rejected
-      FROM transactiondata
-      WHERE DATE(date) = ?
-      GROUP BY linename
-      ORDER BY linename ASC
+        all_lines.linename,
+        COALESCE(agg.total_kg,       0) AS total_kg,
+        COALESCE(agg.total_bags,     0) AS total_bags,
+        COALESCE(agg.total_gold,     0) AS total_gold,
+        COALESCE(agg.total_green,    0) AS total_green,
+        COALESCE(agg.total_watered,  0) AS total_watered,
+        COALESCE(agg.total_matured,  0) AS total_matured,
+        COALESCE(agg.total_rotten,   0) AS total_rotten,
+        COALESCE(agg.total_rejected, 0) AS total_rejected
+      FROM (
+        SELECT DISTINCT linename
+        FROM   finaltransactiondata
+        WHERE  linename IS NOT NULL
+        ORDER  BY linename ASC
+      ) AS all_lines
+      LEFT JOIN (
+        SELECT
+          linename,
+          SUM(total_leaf_weight)        AS total_kg,
+          SUM(bag_count)                AS total_bags,
+          SUM(total_gold_leaf_weight)   AS total_gold,
+          SUM(actual_nomal_leaf_weight) AS total_green,
+          SUM(water)                    AS total_watered,
+          SUM(morapuwata)               AS total_matured,
+          SUM(thambimata)               AS total_rotten,
+          SUM(reject)                   AS total_rejected
+        FROM   finaltransactiondata
+        WHERE  DATE(date) = ?
+        GROUP  BY linename
+      ) AS agg ON all_lines.linename = agg.linename
     `;
 
     const [rows] = await pool.execute(sql, [date]);
 
     const data = rows.map((r) => ({
-      lineName: r.linename       || "-",
-      totalKg:  Number(r.total_kg)       || 0,
-      boxes:    Number(r.total_boxes)    || 0,
-      bags:     Number(r.total_bags)     || 0,
-      gold:     Number(r.total_gold)     || 0,
-      green:    Number(r.total_green)    || 0,
-      net:      Number(r.total_net)      || 0,
+      lineName: r.linename             || "-",
+      totalKg:  Number(r.total_kg)     || 0,
+      boxes:    0,                              // no direct DB column — placeholder
+      bags:     Number(r.total_bags)   || 0,
+      gold:     Number(r.total_gold)   || 0,
+      green:    Number(r.total_green)  || 0,
+      net:      0,                              // no direct DB column — placeholder
       watered:  Number(r.total_watered)  || 0,
       matured:  Number(r.total_matured)  || 0,
       rotten:   Number(r.total_rotten)   || 0,
@@ -129,6 +152,83 @@ export const getLineSummary = async (req, res) => {
     return res.json({ success: true, data });
   } catch (error) {
     console.error("getLineSummary error:", error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/transactions/distinct-lines
+// Returns all DISTINCT linenames from finaltransactiondata for the dropdown.
+// ─────────────────────────────────────────────────────────────────────────────
+export const getDistinctLines = async (req, res) => {
+  try {
+    const sql = `
+      SELECT DISTINCT linename
+      FROM   finaltransactiondata
+      WHERE  linename IS NOT NULL
+      ORDER  BY linename ASC
+    `;
+    const [rows] = await pool.execute(sql);
+    return res.json({ success: true, data: rows.map((r) => r.linename) });
+  } catch (error) {
+    console.error("getDistinctLines error:", error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/transactions/line-route-report
+// Query params: date (YYYY-MM-DD, required), linename (required)
+// Returns per-member detail rows for a specific date + route — for route PDF.
+// ─────────────────────────────────────────────────────────────────────────────
+export const getLineRouteReport = async (req, res) => {
+  try {
+    const { date, linename } = req.query;
+
+    if (!date || !linename) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Date and linename are required." });
+    }
+
+    const sql = `
+      SELECT
+        Id                        AS id,
+        barcode_details           AS member_no,
+        name_with_initials        AS member_name,
+        bag_count,
+        total_leaf_weight,
+        total_gold_leaf_weight    AS gold_weight,
+        actual_nomal_leaf_weight  AS green_weight,
+        water,
+        morapuwata,
+        thambimata,
+        reject
+      FROM  finaltransactiondata
+      WHERE DATE(date) = ?
+        AND linename   = ?
+      ORDER BY Id ASC
+    `;
+
+    const [rows] = await pool.execute(sql, [date, linename]);
+
+    const data = rows.map((r, idx) => ({
+      no:          idx + 1,
+      memberId:    r.member_no   || "-",
+      memberName:  r.member_name || "-",
+      bags:        Number(r.bag_count)            || 0,
+      totalWeight: Number(r.total_leaf_weight)    || 0,
+      gold:        Number(r.gold_weight)          || 0,
+      green:       Number(r.green_weight)         || 0,
+      water:       Number(r.water)                || 0,
+      matured:     Number(r.morapuwata)           || 0,
+      rotten:      Number(r.thambimata)           || 0,
+      rejected:    Number(r.reject)               || 0,
+    }));
+
+    return res.json({ success: true, data });
+  } catch (error) {
+    console.error("getLineRouteReport error:", error);
     return res.status(500).json({ success: false, message: error.message });
   }
 };
