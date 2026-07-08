@@ -1,19 +1,32 @@
-import MemberService from "../service/MemberService.js";
+import { pool as db } from "../config/db.js"; 
 
 export const getAllMembers = async (req, res) => {
   try {
-    const members = await MemberService.getAllMembers();
+    const query = `SELECT * FROM membersdata`; 
+    const [members] = await db.execute(query);
+
     res.status(200).json({ success: true, data: members });
   } catch (error) {
+    console.error("Error fetching all members:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
 
 export const getMemberById = async (req, res) => {
   try {
-    const member = await MemberService.getMemberById(req.params.id);
-    res.status(200).json({ success: true, data: member });
+    const memberId = req.params.id; 
+
+    
+    const query = `SELECT * FROM membersdata WHERE CustomMemberNum = ?`; 
+    const [member] = await db.execute(query, [memberId]);
+
+    if (member.length === 0) {
+        return res.status(404).json({ success: false, message: "Member not found" });
+    }
+
+    res.status(200).json({ success: true, data: member[0] });
   } catch (error) {
+    console.error("Error fetching member by ID:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
