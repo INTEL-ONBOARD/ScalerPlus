@@ -3,7 +3,6 @@ import axios from "axios";
 import ExitHeader from "../components/ExitHeader";
 import Header from "../components/Header";
 import qr from "../assets/qr_icon.png";
-import LineService from "../../../main/services/LineService";
 import MemberService from "../../../main/services/MemberService";
 import CustomAlert from "../components/CustomAlert";
 import { WeightRec } from "../../../main/data/WeightRec";
@@ -11,12 +10,15 @@ import { WeightContext } from "../contexts/WeightContext";
 
 export default function Station2() {
   const [records, setRecords] = useState([]);
+  
+ 
+  const [loggedUser, setLoggedUser] = useState("Loading...");
 
   const [leftForm, setLeftForm] = useState({
     selectedOperator: "",
     selectedProcess: "",
     selectedAgent: "",
-    weight: 10.8,
+    weight: 0.00, 
     weightStatus: true,
   });
 
@@ -70,6 +72,21 @@ export default function Station2() {
     leftConfirmRef,
     memberIdRef,
   ];
+
+  
+  useEffect(() => {
+      try {
+          const storedUser = localStorage.getItem("user");
+          if (storedUser) {
+              const userObj = JSON.parse(storedUser);
+              setLoggedUser(userObj.email || "Unknown User");
+          } else {
+              setLoggedUser("No User");
+          }
+      } catch (error) {
+          setLoggedUser("Error");
+      }
+  }, []);
 
   useEffect(() => {
     const eventSource = new EventSource("http://localhost:5000/api/weight/stream");
@@ -130,38 +147,35 @@ export default function Station2() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [focusIndex]);
 
+  
   useEffect(() => {
-    //localStorage.removeItem("bagRecords");  //DONT REMOVE THIS YET!!
-    const fetchSupervisors = async () => {
-      const data = await MemberService.getAllMemberNAmes();
-      if (data.length === 0) {
-        setError("No supervisors found or an error occurred.");
-      }
-      setSupervisors(data);
-    }
+    const fetchDropdownData = async () => {
+        try {
+            const userRes = await axios.get("http://localhost:5000/api/dropdown/users");
+            if (userRes.data.success) {
+                setSupervisors(userRes.data.data);
+            }
 
-    const fetchLines = async () => {
-      const data = await LineService.getAllLines();
-      if (data.length === 0) {
-        setError("No lines found or an error occurred.");
-      }
-      setLines(data);
-    }
+            const lineRes = await axios.get("http://localhost:5000/api/dropdown/lines");
+            if (lineRes.data.success) {
+                setLines(lineRes.data.data);
+            }
+        } catch (err) {
+            setError("Dropdown දත්ත ලබා ගැනීමේ ගැටළුවක්.");
+            console.error(err);
+        }
+    };
 
-    fetchSupervisors();
-    fetchLines();
+    fetchDropdownData();
   }, []);
-
-  //const storedData = JSON.parse(localStorage.getItem("weightRecords")) || [];
+ 
   const today = new Date().toISOString().split("T")[0]; // "YYYY-MM-DD"
 
   useEffect(() => {
     const fetchCombinedRecords = async () => {
       try {
-        // 1️⃣ Trigger backend combination process
         await axios.post("http://localhost:5000/api/combinedleaf/combine");
 
-        // 2️⃣ Fetch all records from CombinedLeaf collection
         const res = await axios.get("http://localhost:5000/api/combinedleaf/");
         if (!res.data.success) {
           console.error("Failed to fetch combined records");
@@ -170,7 +184,6 @@ export default function Station2() {
 
         const records = res.data.data;
 
-        // 3️⃣ Filter records for selected transport line & today’s date
         const filteredData = records.filter(
           (item) =>
             item.transportlinename === leftForm.selectedProcess &&
@@ -178,7 +191,6 @@ export default function Station2() {
             item.bag_count > 0
         );
 
-        // 4️⃣ Group and summarize by membernumber
         const combinedByMember = Object.values(
           filteredData.reduce((acc, curr) => {
             const membernumber = curr.membernumber;
@@ -212,7 +224,6 @@ export default function Station2() {
           }, {})
         );
 
-        // 5️⃣ Update state
         setMemberSummary(combinedByMember);
       } catch (err) {
         console.error("Error fetching combined records:", err);
@@ -291,10 +302,8 @@ export default function Station2() {
           name: name,
         }));
 
-        // 1️⃣ Trigger backend combination process
         await axios.post("http://localhost:5000/api/combinedleaf/combine");
 
-        // 2️⃣ Fetch all records from CombinedLeaf collection
         const res = await axios.get("http://localhost:5000/api/combinedleaf/");
         if (!res.data.success) {
           console.error("Failed to fetch combined records");
@@ -323,6 +332,7 @@ export default function Station2() {
           bag_count: acc.bag_count + (Number(curr.bag_count) || 0),
         }),
           { total_weight: 0, gold_leaf_weight: 0, nomal_leaf_weight: 0, wathurata: 0, morapuwata: 0, thambimata: 0, rejected: 0, bag_count: 0 });
+        
         setWeights(prev => ({
           ...prev,
           acceptedO: combinedData.total_weight,
@@ -410,13 +420,11 @@ export default function Station2() {
         }
 
         if (["water", "mora", "wet", "rejected", "bagKg"].includes(field)) {
-          //accepted = accepted - bagKg;
-          //newWeights.accepted = accepted.toString();
           subTotal = water + mora + wet + rejected + bagKg;
           newWeights.subTotal = subTotal.toString();
 
           if (!bagKg || bagKg === 0) {
-            newWeights.accepted = acceptedO.toString(); // restore accepted
+            newWeights.accepted = acceptedO.toString(); 
             subTotal = water + mora + wet + rejected + bagKg;
             const restoredNormal = acceptedO - gold - subTotal;
             newWeights.normal = restoredNormal.toString();
@@ -493,7 +501,7 @@ export default function Station2() {
       factory: leftForm.selectedFactory || "",
       transportlinename: leftForm.selectedProcess,
       transportagent: leftForm.selectedOperator,
-      leaf_weight_officer: leftForm.selectedOperator,
+      leaf_weight_officer: loggedUser, 
       supervisor: leftForm.selectedOperator,
       membernumber: memberDet.id,
       premembernumber: memberDet.previousId || "",
@@ -511,7 +519,7 @@ export default function Station2() {
       box_weight: 0,
       final_green_leaf_count: parseInt(weights.normal) || 0,
       final_gold_leaf_count: parseInt(weights.gold) || 0,
-      updated_user: leftForm.selectedOperator || "",
+      updated_user: loggedUser || "", 
     };
 
     setMemberRecords((prev) => [...prev, record]);
@@ -538,7 +546,7 @@ export default function Station2() {
       factory: leftForm.selectedFactory || "",
       transportlinename: leftForm.selectedProcess,
       transportagent: leftForm.selectedOperator,
-      leaf_weight_officer: leftForm.selectedOperator,
+      leaf_weight_officer: loggedUser, 
       supervisor: leftForm.selectedOperator,
       membernumber: memberDet.id,
       premembernumber: memberDet.previousId || "",
@@ -556,11 +564,10 @@ export default function Station2() {
       box_weight: 0,
       final_green_leaf_count: parseInt(weights.normal) || 0,
       final_gold_leaf_count: parseInt(weights.gold) || 0,
-      updated_user: leftForm.selectedOperator || "",
+      updated_user: loggedUser || "", 
     };
 
     try {
-      // --- Send record to backend
       const res = await axios.post("http://localhost:5000/api/station2/", record);
 
       if (res.data.success) {
@@ -569,26 +576,12 @@ export default function Station2() {
         setMemberSummary(prev =>
           prev.filter(r => r.membernumber !== memberDet.id)
         );
-        setRecordsChanged(prev => !prev);
       } else {
         console.error("Backend Failier");
       }
     } catch (err) {
       console.error("Error saving to backend:", err);
     }
-
-    // --- Add to context (and localStorage)
-    //addBagRecord(record);
-    //console.log(record);
-
-    //setAlertMessage("ගෝනි කිරීම සාර්ථකයි!");
-    //setMemberRecords([]);
-    //setMemberSummary(prev =>
-    //prev.filter(r => r.memberId !== memberDet.id)
-    //);
-
-    //const allBagRecords = JSON.parse(localStorage.getItem("bagRecords")) || [];
-    //console.log("📦 All Bag Records:", allBagRecords);
 
     setWeights({
       acceptedO: "",
@@ -668,7 +661,6 @@ export default function Station2() {
       createdAt: new Date().toISOString(),
       transportlinename: leftForm.selectedProcess,
     };
-    //console.log(data);
 
     const res = await fetch("http://localhost:5000/generatelinereport", {
       method: "POST",
@@ -686,7 +678,7 @@ export default function Station2() {
 
 
   const filteredMemberRecords = memberRecords.filter((r) => {
-    const recordDate = r.createdAt ? r.createdAt.split("T")[0] : null; // extract date part
+    const recordDate = r.createdAt ? r.createdAt.split("T")[0] : null; 
     const matchesMember = memberDet.id ? r.membernumber === memberDet.id : false;
     const matchesLine = leftForm.selectedProcess ? r.transportlinename.includes(leftForm.selectedProcess) : false;
     const matchesToday = recordDate === today;
@@ -716,7 +708,8 @@ export default function Station2() {
               <label className="block text-black text-2xl mb-1">
                 දළු කිරීම් නිලධාරී
               </label>
-              <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 text-xl font-semibold">pos</p>
+              
+              <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 text-xl font-semibold">{loggedUser}</p>
             </div>
 
             <div className="px-4">
@@ -749,8 +742,9 @@ export default function Station2() {
                 className="w-full border rounded-xl px-2 py-3 text-xl outline-none"
               >
                 <option value=""></option>
-                {lines.map((line) => (
-                  <option key={line.id} value={line.line_name}>{line.line_name}</option>
+                {/* අලුත් Line mapping එක */}
+                {lines.map((lineName, index) => (
+                  <option key={index} value={lineName}>{lineName}</option>
                 ))}
               </select>
             </div>
@@ -760,15 +754,15 @@ export default function Station2() {
                 ප්‍රවාහන නියෝජිත
               </label>
               <p className="w-full rounded-xl p-1 bg-gray-50 text-xl ml-2 text-gray-500">
-                {lines.find(line => line.line_name === leftForm.selectedProcess)?.line_master || "පෞද්ගලික ප්‍රවාහනය"}
-              </p>  {/*පෞද්ගලික ප්‍රවාහනය*/}{/*selectedAgent*/}
+                පෞද්ගලික ප්‍රවාහනය
+              </p>
             </div>
 
           </div>
 
           <div className="flex flex-col w-full border-2 border-green-500 rounded-2xl pt-12 p-6 b-6">
             <div className="flex flex-row items-end justify-start gap-2 mr-6">
-              <p className="text-8xl font-bold text-black">{leftForm.weight.toFixed(1)}</p>
+              <p className="text-8xl font-bold text-black">{leftForm.weight.toFixed(2)}</p>
               <p className="text-4xl font-bold text-gray-500">KG</p>
             </div>
 

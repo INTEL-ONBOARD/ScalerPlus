@@ -1,7 +1,7 @@
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
-import { connectDB } from "./config/db.js";
+import { connectDB, pool } from "./config/db.js"; 
 import station1Routes from "./routes/Station1Route.js";
 import station2Routes from "./routes/Station2Route.js";
 import combinedleafRoutes from "./routes/CombinedLeafRoute.js";
@@ -12,6 +12,7 @@ import { startSyncJob } from "./service/SyncService.js";
 import { generateLineReport } from "./controller/LineReportController.js";
 import { generateDailyReport } from "./controller/DailyReportController.js";
 import weightController from "./controller/WeightController.js";
+import transactionRoutes from "./routes/TransactionRoute.js";
 import path from "path";
 
 dotenv.config();
@@ -28,15 +29,13 @@ app.use(cors({
 // --- Body parser
 app.use(express.json());
 
-// --- Connect to MongoDB
-connectDB();
-
 // --- Routes
 app.use("/api/station1", station1Routes);
 app.use("/api/station2", station2Routes);
 app.use("/api/combinedleaf", combinedleafRoutes);
 app.use("/api/members", memberRoutes);
 app.use("/api/lines", lineRoutes);
+app.use("/api/transactions", transactionRoutes);
 app.post("/api/login", login);
 
 app.get("/api/weight/stream", weightController.streamWeight.bind(weightController));
@@ -44,12 +43,43 @@ app.get("/api/weight/stream", weightController.streamWeight.bind(weightControlle
 app.post("/generatelinereport", generateLineReport);
 app.post("/generatedailyreport", generateDailyReport);
 
+
+app.get("/api/dropdown/users", async (req, res) => {
+  try {
+    const [rows] = await pool.execute("SELECT Username FROM usersdata WHERE Username IS NOT NULL");
+    res.json({ success: true, data: rows.map(r => r.Username) });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+
+app.get("/api/dropdown/lines", async (req, res) => {
+  try {
+    const [rows] = await pool.execute("SELECT LineName FROM linedblog WHERE LineName IS NOT NULL");
+    res.json({ success: true, data: rows.map(r => r.LineName) });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+// =========================================================
+
 // ✅ Serve PDFs statically
 app.use("/reports", express.static(path.resolve("reports")));
 
 // --- Start background sync job
-startSyncJob();
+// startSyncJob();
 
-// --- Start server
+// --- Connect to MySQL and Start server
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`✅ Server running on port ${PORT}`));
+
+const startServer = async () => {
+  try {
+    await connectDB(); // Wait until MySQL is connected
+    app.listen(PORT, () => console.log(`✅ Server running on port ${PORT}`));
+  } catch (error) {
+    console.error("❌ Failed to start the server due to database connection issue.");
+  }
+};
+
+startServer();
