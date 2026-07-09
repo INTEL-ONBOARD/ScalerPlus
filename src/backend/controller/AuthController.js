@@ -1,21 +1,43 @@
 import { refreshToken } from "../service/FetchToken.js";
-import dotenv from "dotenv";
-
-dotenv.config();
-
-const USERS = [
-  { username: "posmaster@gmail.com", password: "1234" },
-  { username: "username", password: "password" },
-];
+import { pool } from "../config/db.js";
 
 export async function login(req, res) {
   const { username, password } = req.body;
 
-  const user = USERS.find((u) => u.username === username && u.password === password);
-  if (!user) return res.status(401).json({ success: false, message: "Invalid credentials" });
+  try {
+    const [rows] = await pool.execute(
+      "SELECT * FROM usersdata WHERE Email = ? AND FullName = ?",
+      [username, password]
+    );
 
-  const token = await refreshToken();
-  if (!token) return res.status(500).json({ success: false, message: "Failed to refresh token" });
+    if (rows.length === 0) {
+      return res.status(401).json({ success: false, message: "Invalid credentials" });
+    }
 
-  res.json({ success: true, message: "Login successful", token });
+    const user = rows[0]; 
+
+   
+    let token = "local_dummy_token_123456789";
+    try {
+        const fetchedToken = await refreshToken();
+        if (fetchedToken) token = fetchedToken;
+    } catch (err) {
+        console.log("⚠️ External token fetch failed, using local dummy token.");
+    }
+
+    res.json({ 
+      success: true, 
+      message: "Login successful", 
+      token: token, 
+      user: { 
+        email: user.Email, 
+        role: user.Roles,
+        id: user.Id
+      } 
+    });
+
+  } catch (error) {
+    console.error("Login Error:", error);
+    res.status(500).json({ success: false, message: "Server error during login" });
+  }
 }

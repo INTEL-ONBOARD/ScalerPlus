@@ -3,7 +3,7 @@ import path from "path";
 
 class WeightController {
     constructor() {
-        this.weightPath = path.resolve("D:/InfoSurf/ScalerPlus/weight_value.json");
+        this.weightPath = path.resolve("C:\\Users\\Kaveesha\\Desktop\\Job Projects\\ScalerPlus\\weight_value.json");
         this.latestWeightData = { value: "0", stable: "false" };
 
         try {
