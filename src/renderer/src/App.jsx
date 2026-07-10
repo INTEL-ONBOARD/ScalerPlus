@@ -7,6 +7,7 @@ import Station1 from "./pages/Station1";
 import Station2 from "./pages/Station2";
 import Settings from './pages/Settings';
 import AdminScreen from './pages/AdminScreen';
+import ReportGeneration from './pages/ReportGeneration';
 import { WeightProvider } from './contexts/WeightContext';
 
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
                     <Route path="/station2" element={<Station2 />} />
                     <Route path="/settings" element={<Settings />} />
                     <Route path="/admin" element={<AdminScreen />} />
+                    <Route path="/reports" element={<ReportGeneration />} />
                 </Routes>
             </BrowserRouter>
         </WeightProvider>
