@@ -912,8 +912,8 @@ export default function Station1() {
 
                                 <thead className="sticky top-0 bg-gray-50 z-20">
                                     <tr className="text-sm text-black font-semibold border-b">
-                                        <th className="py-2">සාමාජික අංකය</th>
-                                        <th className="py-2">ගෝනි ගණන(n)</th>
+                                        <th className="py-2">සාමාජික අං.</th>
+                                        <th className="py-2">ගෝනි (n)</th>
                                         <th className="py-2">පෙට්ටි ගණන(n)</th>
                                         <th className="py-2">රන් දළු බර(KG)</th>
                                         <th className="py-2">සාමාන්‍ය දළු බර(KG)</th>
