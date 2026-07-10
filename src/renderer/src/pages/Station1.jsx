@@ -145,13 +145,13 @@ export default function Station1() {
     useEffect(() => {
         const fetchDropdownData = async () => {
             try {
-                
+
                 const userRes = await axios.get("http://localhost:5000/api/dropdown/users");
                 if (userRes.data.success) {
                     setSupervisors(userRes.data.data);
                 }
 
-                
+
                 const lineRes = await axios.get("http://localhost:5000/api/dropdown/lines");
                 if (lineRes.data.success) {
                     setLines(lineRes.data.data);
@@ -317,13 +317,13 @@ export default function Station1() {
         }));
 
         if (!id) return;
-        
+
         try {
-        
+
             const res = await axios.get(`http://localhost:5000/api/members/${id}`);
-            
+
             if (res.data.success && res.data.data) {
-                
+
                 setMemberDet(prev => ({
                     ...prev,
                     name: res.data.data.CustomNameWithInitials,
@@ -331,8 +331,8 @@ export default function Station1() {
             }
         } catch (error) {
             console.error("Error fetching member data:", error);
-            
-            
+
+
             if (error.response && error.response.status === 404) {
                 setMemberDet(prev => ({
                     ...prev,
@@ -448,7 +448,7 @@ export default function Station1() {
             factory: leftForm.selectedFactory || "",
             transportlinename: leftForm.selectedProcess,
             transportagent: leftForm.selectedOperator,
-            leaf_weight_officer: loggedUser, 
+            leaf_weight_officer: loggedUser,
             supervisor: leftForm.selectedOperator,
             membernumber: memberDet.id,
             premembernumber: memberDet.previousId || "",
@@ -529,22 +529,22 @@ export default function Station1() {
 
     const today = new Date().toISOString().split("T")[0]; // "YYYY-MM-DD"
 
-    
+
     const filteredRecords = records.filter((r) => {
-       
-        const dateString = r.leaf_handover_date || r.createdAt; 
-        const recordDate = dateString ? dateString.split("T")[0] : null; 
+
+        const dateString = r.leaf_handover_date || r.createdAt;
+        const recordDate = dateString ? dateString.split("T")[0] : null;
         return recordDate === today;
     });
 
-    
+
     const filteredMemberRecords = records.filter((r) => {
         const dateString = r.leaf_handover_date || r.createdAt;
         const recordDate = dateString ? dateString.split("T")[0] : null;
-        
-        
+
+
         const matchesMember = memberDet.id ? String(r.membernumber) === String(memberDet.id) : false;
-        
+
         return matchesMember && recordDate === today;
     });
 
@@ -584,7 +584,7 @@ export default function Station1() {
                             <label className="block text-black text-2xl mb-1">
                                 දළු කිරීම් නිලධාරී
                             </label>
-                            
+
                             <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 text-xl font-semibold">{loggedUser}</p>
                         </div>
 
@@ -593,17 +593,26 @@ export default function Station1() {
                                 අධීක්ෂණය
                             </label>
                             {error && <p className="text-red-600 mt-2">{error}</p>}
-                            <select
-                                name="selectedOperator"
-                                value={leftForm.selectedOperator}
-                                onChange={handleLeftFormChange}
-                                className="w-full border rounded-xl px-2 py-3 text-xl outline-none"
-                            >
-                                <option value=""></option>
-                                {supervisors.map((supervisor, index) => (
-                                    <option key={index} value={supervisor}>{supervisor}</option>
-                                ))}
-                            </select>
+                            <div className="relative w-full">
+                                <select
+                                    name="selectedOperator"
+                                    value={leftForm.selectedOperator}
+                                    onChange={handleLeftFormChange}
+                                    className="w-full border rounded-xl px-2 py-3 text-xl outline-none appearance-none pr-12"
+                                >
+                                    <option value=""></option>
+                                    {supervisors.map((supervisor, index) => (
+                                        <option key={index} value={supervisor}>{supervisor}</option>
+                                    ))}
+                                </select>
+                                <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center">
+                                    <div className="w-8 h-8 bg-[#16a34a] rounded-lg flex items-center justify-center">
+                                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
 
                         </div>
 
@@ -612,29 +621,37 @@ export default function Station1() {
                                 ප්‍රවාහන මාර්ගය
                             </label>
                             {error && <p className="text-red-600 mt-2">{error}</p>}
-                            <select
-                                name="selectedProcess"
-                                value={leftForm.selectedProcess}
-                                onChange={handleLeftFormChange}
-                                className="w-full border rounded-xl px-2 py-3 text-xl outline-none"
-                            >
-                                <option value=""></option>
-                               
-                                {lines.map((lineName, index) => (
-                                    <option key={index} value={lineName}>{lineName}</option>
-                                ))}
-                            </select>
+                            <div className="relative w-full">
+                                <select
+                                    name="selectedProcess"
+                                    value={leftForm.selectedProcess}
+                                    onChange={handleLeftFormChange}
+                                    className="w-full border rounded-xl px-2 py-3 text-xl outline-none appearance-none pr-12"
+                                >
+                                    <option value=""></option>
+                                    {lines.map((lineName, index) => (
+                                        <option key={index} value={lineName}>{lineName}</option>
+                                    ))}
+                                </select>
+                                <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center">
+                                    <div className="w-8 h-8 bg-[#16a34a] rounded-lg flex items-center justify-center">
+                                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
                     <div className="flex flex-col w-full border-2 border-green-500 rounded-2xl pt-20 p-6 b-6">
-                        <div className="flex flex-row items-end justify-start gap-2 mr-6">
-                            <p className="text-8xl font-bold text-black">{leftForm.weight.toFixed(2)}</p>
-                            <p className="text-4xl font-bold text-gray-500">KG</p>
+                        <div className="flex flex-row items-end justify-center gap-2 mr-6">
+                            <p className="text-6xl font-bold text-black">{leftForm.weight.toFixed(2)}</p>
+                            <p className="text-3xl font-bold text-gray-500">KG</p>
                         </div>
 
                         <p
-                            className={`text-7xl font-bold mt-1 ${leftForm.weightStatus ? "text-[#008000]" : "text-red-600"
+                            className={`text-5xl font-bold mt-1 flex items-center justify-center ${leftForm.weightStatus ? "text-[#008000]" : "text-red-600"
                                 }`}
                         >
                             {leftForm.weightStatus ? "සමබරයි" : "අසමබරයි"}
@@ -834,16 +851,16 @@ export default function Station1() {
                                     {filteredMemberRecords.map((row, index) => (
                                         <tr
                                             key={index}
-                                            
+
                                             className="bg-[#f0f6ff] hover:bg-blue-100 text-blue-600 font-medium shadow-sm transition-colors"
                                         >
-                                            
-                                            <td className="py-3 first:rounded-l-full">{index + 1}</td>
+
+                                            <td className="py-3 first:rounded-l-lg">{index + 1}</td>
                                             <td className="py-3">{row.bag_count}</td>
                                             <td className="py-3">{row.box_count}</td>
                                             <td className="py-3">{row.gold_leaf_weight}</td>
                                             <td className="py-3">{row.nomal_leaf_weight}</td>
-                                            <td className="py-3 last:rounded-r-full">{row.total_weight}</td>
+                                            <td className="py-3 last:rounded-r-lg">{row.total_weight}</td>
                                         </tr>
                                     ))}
                                     <tr className="h-12"><td colSpan={6} /></tr>
@@ -851,9 +868,9 @@ export default function Station1() {
                             </table>
                         </div>
 
-                       
+
                         <div className="absolute left-0 right-0 bottom-0 z-30 p-3">
-                            <table className="w-full text-lg text-center text-blue-600 border-collapse table-fixed shadow-md rounded-full bg-gray-300 font-bold overflow-hidden">
+                            <table className="w-full text-lg text-center text-blue-600 border-collapse table-fixed shadow-md rounded-lg bg-gray-300 font-bold overflow-hidden">
                                 <colgroup>
                                     <col style={{ width: "8%" }} />
                                     <col style={{ width: "16%" }} />
@@ -902,15 +919,15 @@ export default function Station1() {
                                     {filteredRecords.map((row, index) => (
                                         <tr
                                             key={index}
-                                           
+
                                             className="bg-[#f0f6ff] hover:bg-blue-100 text-blue-600 font-medium shadow-sm transition-colors"
                                         >
-                                            <td className="py-3 first:rounded-l-full">{row.membernumber}</td>
+                                            <td className="py-3 first:rounded-l-lg">{row.membernumber}</td>
                                             <td className="py-3">{row.bag_count}</td>
                                             <td className="py-3">{row.box_count}</td>
                                             <td className="py-3">{row.gold_leaf_weight}</td>
                                             <td className="py-3">{row.nomal_leaf_weight}</td>
-                                            <td className="py-3 last:rounded-r-full">{row.total_weight}</td>
+                                            <td className="py-3 last:rounded-r-lg">{row.total_weight}</td>
                                         </tr>
                                     ))}
                                     <tr className="h-12"><td colSpan={6} /></tr>
@@ -918,11 +935,11 @@ export default function Station1() {
                             </table>
                         </div>
 
-                        
+
                         <div className="absolute left-0 right-0 bottom-0 z-30 p-3">
-                            <table className="w-full text-lg text-center text-blue-700 border-collapse table-fixed shadow-md rounded-full bg-[#ffcc00] font-bold overflow-hidden">
+                            <table className="w-full text-lg text-center text-blue-700 border-collapse table-fixed shadow-md rounded-lg bg-[#ffcc00] font-bold overflow-hidden">
                                 <colgroup>
-                                    <col style={{ width: "12%" }} /> 
+                                    <col style={{ width: "12%" }} />
                                     <col style={{ width: "12%" }} />
                                     <col style={{ width: "16%" }} />
                                     <col style={{ width: "20%" }} />

@@ -225,7 +225,8 @@ export default function Station2() {
 
             acc[membernumber].bag_count += Number(curr.bag_count) || 0;
             acc[membernumber].real_weight += Number(curr.real_weight) || 0;
-            acc[membernumber].total_weight += Number(curr.total_weight) || 0;
+            acc[membernumber].total_weight += Number(curr.total_weight) || Number(curr.real_weight) || 0;
+            acc[membernumber].accepted_weight = (acc[membernumber].accepted_weight || 0) + (Number(curr.total_weight) || Number(curr.real_weight) || 0);
             acc[membernumber].nomal_leaf_weight += Number(curr.nomal_leaf_weight) || 0;
             acc[membernumber].gold_leaf_weight += Number(curr.gold_leaf_weight) || 0;
             acc[membernumber].wathurata += Number(curr.wathurata) || 0;
@@ -470,6 +471,7 @@ export default function Station2() {
           combinedByMemberMap[mNum].bag_count += Number(curr.bag_count) || 0;
           combinedByMemberMap[mNum].real_weight += Number(curr.real_weight) || 0;
           combinedByMemberMap[mNum].total_weight += Number(curr.total_weight) || Number(curr.real_weight) || 0;
+          combinedByMemberMap[mNum].accepted_weight = (combinedByMemberMap[mNum].accepted_weight || 0) + (Number(curr.total_weight) || Number(curr.real_weight) || 0);
           combinedByMemberMap[mNum].nomal_leaf_weight += Number(curr.nomal_leaf_weight) || 0;
           combinedByMemberMap[mNum].gold_leaf_weight += Number(curr.gold_leaf_weight) || 0;
           combinedByMemberMap[mNum].wathurata += Number(curr.wathurata) || 0;
@@ -796,6 +798,16 @@ export default function Station2() {
     { id: "-", bagKg: 0, accepted: 0, gold: 0, normal: 0 }
   );
 
+  const sumTable2 = memberSummary.reduce(
+    (acc, cur) => ({
+      bag_count: acc.bag_count + (Number(cur.bag_count) || 0),
+      total_weight: acc.total_weight + (Number(cur.total_weight || cur.real_weight) || 0),
+      accepted_weight: acc.accepted_weight + (Number(cur.accepted_weight !== undefined ? cur.accepted_weight : (cur.total_weight || cur.real_weight || 0)) || 0),
+      gold_leaf_weight: acc.gold_leaf_weight + (Number(cur.gold_leaf_weight) || 0),
+    }),
+    { bag_count: 0, total_weight: 0, accepted_weight: 0, gold_leaf_weight: 0 }
+  );
+
   return (
     <div className="w-full h-screen bg-white flex flex-col">
       <ExitHeader />
@@ -1087,36 +1099,67 @@ export default function Station2() {
           </div>
 
 
-          <div className="border rounded-xl p-3 bg-gray-50 w-full h-60 flex flex-1 flex-col overflow-y-auto">
-            <table className="w-full text-lg text-center border-separate border-spacing-y-2 table-fixed">
-              <thead className="sticky top-0 bg-gray-50 shadow-sm">
-                <tr className="text-sm text-black font-semibold border-b">
-                  <th className="py-2">සාමාජික අංකය</th>
-                  <th className="py-2">නම</th>
-                  <th className="py-2">ගෝනි ගණන(n)</th>
-                  <th className="py-2">ඉතිරි ගෝනි ගණන</th>
-                  <th className="py-2">දළ බර(KG)</th>
-                  <th className="py-2">පිලිගත් දළු බර(KG)</th>
-                  <th className="py-2">ශුද්ධ දළු බර(KG)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {memberSummary.map((row) => (
-                  <tr
-                    key={row.membernumber}
-                    className="bg-[#D8FFD3] hover:bg-green-200 text-blue-600 shadow-md rounded-2xl border border-gray-300 py-1"
-                  >
-                    <td className="py-2">{row.membernumber}</td>
-                    <td className="py-2">{row.name || (String(row.membernumber) === String(memberDet.id) ? memberDet.name : `MEM-${row.membernumber}`)}</td>
-                    <td className="py-2">{row.bag_count || 0}</td>
-                    <td className="py-2">{row.remaining_bag_count !== undefined ? row.remaining_bag_count : (row.bag_count || 0)}</td>
-                    <td className="py-2">{row.total_weight || row.real_weight || 0}</td>
-                    <td className="py-2">{row.accepted_weight !== undefined ? row.accepted_weight : (row.total_weight || 0)}</td>
-                    <td className="py-2">{row.net_weight !== undefined ? row.net_weight : ((Number(row.nomal_leaf_weight) || 0) + (Number(row.gold_leaf_weight) || 0))}</td>
+          <div className="border rounded-xl p-3 bg-gray-50 w-full h-60 flex flex-1 flex-col relative">
+            <div className="flex-1 overflow-y-auto pb-14">
+              <table className="w-full text-lg text-center border-separate border-spacing-y-2 table-fixed">
+                <colgroup>
+                  <col style={{ width: "15%" }} />
+                  <col style={{ width: "25%" }} />
+                  <col style={{ width: "15%" }} />
+                  <col style={{ width: "15%" }} />
+                  <col style={{ width: "15%" }} />
+                  <col style={{ width: "15%" }} />
+                </colgroup>
+                <thead className="sticky top-0 bg-gray-50 shadow-sm z-20">
+                  <tr className="text-sm text-black font-semibold border-b">
+                    <th className="py-2">සාමාජික අංකය</th>
+                    <th className="py-2">නම</th>
+                    <th className="py-2">ගෝනි ගණන</th>
+                    <th className="py-2">මුළු දළු බර(KG)</th>
+                    <th className="py-2">පිළිගත් දළු බර(KG)</th>
+                    <th className="py-2">රන් දළු බර(KG)</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {memberSummary.map((row) => (
+                    <tr
+                      key={row.membernumber}
+                      className="bg-[#D8FFD3] hover:bg-green-200 text-blue-600 shadow-md rounded-2xl border border-gray-300 py-1"
+                    >
+                      <td className="py-2">{row.membernumber}</td>
+                      <td className="py-2">{row.name || (String(row.membernumber) === String(memberDet.id) ? memberDet.name : `MEM-${row.membernumber}`)}</td>
+                      <td className="py-2">{row.bag_count || 0}</td>
+                      <td className="py-2">{row.total_weight || row.real_weight || 0}</td>
+                      <td className="py-2">{row.accepted_weight !== undefined ? row.accepted_weight : (row.total_weight || row.real_weight || 0)}</td>
+                      <td className="py-2">{row.gold_leaf_weight || 0}</td>
+                    </tr>
+                  ))}
+                  <tr className="h-12"><td colSpan={6} /></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="absolute left-0 right-0 bottom-0 z-30 p-3">
+              <table className="w-full text-lg text-center text-blue-700 border-collapse table-fixed shadow-md rounded-lg bg-[#ffcc00] font-bold overflow-hidden">
+                <colgroup>
+                  <col style={{ width: "15%" }} />
+                  <col style={{ width: "25%" }} />
+                  <col style={{ width: "15%" }} />
+                  <col style={{ width: "15%" }} />
+                  <col style={{ width: "15%" }} />
+                  <col style={{ width: "15%" }} />
+                </colgroup>
+                <tbody>
+                  <tr className="py-1">
+                    <td className="py-2 text-sm text-gray-700" colSpan={2}>සම්පූර්ණ තොරතුරු</td>
+                    <td className="py-2">{sumTable2.bag_count}</td>
+                    <td className="py-2">{sumTable2.total_weight}</td>
+                    <td className="py-2">{sumTable2.accepted_weight}</td>
+                    <td className="py-2">{sumTable2.gold_leaf_weight}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
           <div className="border rounded-xl p-2 bg-gray-50 w-full h-20 flex flex-raw items-center justify-end">
             <button className="w-1/3 bg-green-500 text-white text-2xl px-4 py-2 rounded-lg hover:bg-green-600 mb-2 mr-1"
