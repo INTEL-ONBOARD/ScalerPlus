@@ -476,10 +476,15 @@ export default function Station1() {
                 setAlertMessage("දළු කිරීම සාර්ථකයි!");
                 setRecordsChanged(prev => !prev);
             } else {
-                console.error("Backend Failier");
+                console.error("Backend Failure");
+                setAlertMessage("දත්ත ඇතුළත් කිරීමට නොහැකි විය.");
+                return;
             }
         } catch (err) {
             console.error("Error saving to backend:", err);
+            const errMsg = err.response?.data?.message || err.message || "Unknown error";
+            setAlertMessage("දත්ත ඇතුළත් කිරීමට නොහැකි විය: " + errMsg);
+            return;
         }
 
         setWeights({
