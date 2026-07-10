@@ -62,6 +62,26 @@ app.get("/api/dropdown/lines", async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 });
+
+app.get("/api/dropdown/lines-details", async (req, res) => {
+  try {
+    const [rows1] = await pool.execute("SELECT LineName, LineMaster FROM linedblog WHERE LineName IS NOT NULL");
+    let rows2 = [];
+    try {
+      [rows2] = await pool.execute("SELECT LineName, LineMaster FROM linemasterdata WHERE LineName IS NOT NULL");
+    } catch (e) {}
+    const lineMap = {};
+    rows2.forEach(r => { if (r.LineName) lineMap[r.LineName.trim()] = r.LineMaster || ""; });
+    rows1.forEach(r => { if (r.LineName) lineMap[r.LineName.trim()] = r.LineMaster || lineMap[r.LineName.trim()] || ""; });
+    const result = Object.keys(lineMap).map(name => ({
+      LineName: name,
+      LineMaster: lineMap[name]
+    }));
+    res.json({ success: true, data: result });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
 // =========================================================
 
 // ✅ Serve PDFs statically
