@@ -79,64 +79,84 @@ export const createStation2Record = async (req, res) => {
   const conn = await pool.getConnection();
 
   try {
-    const {
-      leaf_handover_date,
-      factory,
-      transportlinename,
-      transportagent,
-      leaf_weight_officer,
-      supervisor,
-      membernumber,
-      premembernumber,
-      bag_count,
-      box_count,
-      real_weight,
-      total_weight,
-      nomal_leaf_weight,
-      gold_leaf_weight,
-      wathurata,
-      morapuwata,
-      thambimata,
-      rejected,
-      bag_weight,
-      box_weight,
-      updated_user,
-    } = req.body;
+    // ── Step 1: Extract payload fields with robust fallbacks ────────────────
+    const final_barcode_details = req.body.barcode_details || req.body.membernumber || "";
+    const final_linename = req.body.linename || req.body.transportlinename || "";
+    const final_transportagent = req.body.transportagent || "";
+    const final_company = req.body.company || req.body.factory || "";
+    const final_leaf_weight_officer = req.body.leaf_weight_officer || req.body.updated_user || "";
+    const final_superviosr = req.body.superviosr || req.body.supervisor || "";
 
-    // ── Step 1: Validate required fields ────────────────────────────────────
-    if (!membernumber || !transportlinename) {
+    // Validate strictly required fields
+    if (!final_barcode_details || !final_linename) {
       conn.release();
       return res.status(400).json({
         success: false,
-        message: "membernumber and transportlinename are required.",
+        message: "membernumber/barcode_details and transportlinename are required.",
       });
     }
 
-    // ── Step 2: Authoritative calculation ───────────────────────────────────
-    const { final_green_leaf_count, final_gold_leaf_count } = computeNetLeaf({
-      nomal_leaf_weight,
-      gold_leaf_weight,
-      wathurata,
-      rejected,
-      morapuwata,
-      thambimata,
-      bag_weight,
+    // Strictly format date to YYYY-MM-DD string
+    const rawDate = String(req.body.date || req.body.leaf_handover_date || "");
+    let formattedDate = rawDate.split("T")[0];
+    if (!formattedDate || !/^\d{4}-\d{2}-\d{2}$/.test(formattedDate)) {
+      formattedDate = new Date().toISOString().split("T")[0];
+    }
+
+    // ── Step 2: Fetch member name & phone from MySQL if missing from payload ─
+    let final_name_with_initials = req.body.name_with_initials || req.body.memberName || "";
+    let final_phone_number = req.body.phone_number || "";
+
+    if (final_barcode_details && (!final_name_with_initials || !final_phone_number)) {
+      try {
+        const [memberRows] = await pool.execute(
+          "SELECT CustomNameWithInitials, Name, Phone, Telephone, Mobile, ContactNumber FROM membersdata WHERE CustomMemberNum = ? OR Id = ? LIMIT 1",
+          [final_barcode_details, final_barcode_details]
+        );
+        if (memberRows.length > 0) {
+          const m = memberRows[0];
+          if (!final_name_with_initials) {
+            final_name_with_initials = m.CustomNameWithInitials || m.Name || "";
+          }
+          if (!final_phone_number) {
+            final_phone_number = m.Phone || m.Telephone || m.Mobile || m.ContactNumber || "";
+          }
+        }
+      } catch (memberErr) {
+        console.warn("Could not fetch member details for finaltransactiondata:", memberErr.message);
+      }
+    }
+
+    // ── Step 3: Extract and validate numeric values with fallback to 0 ──────
+    const final_bag_count = Number(req.body.bag_count) || 0;
+    const final_maximum_nomal_leaf_weight = Number(req.body.maximum_nomal_leaf_weight || req.body.nomal_leaf_weight || req.body.normalO) || 0;
+    const final_total_leaf_weight = Number(req.body.total_leaf_weight || req.body.total_weight || req.body.real_weight) || 0;
+    const final_actual_nomal_leaf_weight = Number(req.body.actual_nomal_leaf_weight || req.body.nomal_leaf_weight || req.body.normalO) || 0;
+    const final_total_gold_leaf_weight = Number(req.body.total_gold_leaf_weight || req.body.gold_leaf_weight || req.body.goldO) || 0;
+    const final_water = Number(req.body.water || req.body.wathurata) || 0;
+    const final_morapuwata = Number(req.body.morapuwata || req.body.mora) || 0;
+    const final_thambimata = Number(req.body.thambimata || req.body.wet) || 0;
+    const final_reject = Number(req.body.reject || req.body.rejected) || 0;
+    const final_bag_weight = Number(req.body.bag_weight || req.body.bagKg) || 0;
+    const final_real_value = Number(req.body.real_value || req.body.real_weight || req.body.total_weight) || 0;
+
+    // Run computeNetLeaf authoritatively on backend as safety fallback
+    const { final_green_leaf_count: computedGreen, final_gold_leaf_count: computedGold } = computeNetLeaf({
+      nomal_leaf_weight: final_actual_nomal_leaf_weight,
+      gold_leaf_weight: final_total_gold_leaf_weight,
+      wathurata: final_water,
+      rejected: final_reject,
+      morapuwata: final_morapuwata,
+      thambimata: final_thambimata,
+      bag_weight: final_bag_weight,
     });
 
-    // ── Step 3: Fetch member name from MySQL for finaltransactiondata ────────
-    let memberName = "";
-    try {
-      const [memberRows] = await pool.execute(
-        "SELECT CustomNameWithInitials, Name FROM membersdata WHERE CustomMemberNum = ? LIMIT 1",
-        [membernumber]
-      );
-      if (memberRows.length > 0) {
-        memberName = memberRows[0].CustomNameWithInitials || memberRows[0].Name || "";
-      }
-    } catch (memberErr) {
-      // Non-fatal — name defaults to empty string
-      console.warn("Could not fetch member name for finaltransactiondata:", memberErr.message);
-    }
+    const final_green_leaf = req.body.final_green_leaf_count !== undefined && req.body.final_green_leaf_count !== null
+      ? Number(req.body.final_green_leaf_count) || 0
+      : computedGreen;
+    const final_gold_leaf = req.body.final_gold_leaf_count !== undefined && req.body.final_gold_leaf_count !== null
+      ? Number(req.body.final_gold_leaf_count) || 0
+      : computedGold;
 
     // ── Step 4: Atomic MySQL Transaction ────────────────────────────────────
     await conn.beginTransaction();
@@ -144,10 +164,35 @@ export const createStation2Record = async (req, res) => {
     // A) Check if a Station 2 record already exists for today & linename
     const [existingRows] = await conn.execute(
       `SELECT Id FROM finaltransactiondata 
-       WHERE barcode_details = ? AND linename = ? AND DATE(date) = CURDATE() 
+       WHERE barcode_details = ? AND linename = ? AND DATE(date) = DATE(?) 
        ORDER BY Id DESC LIMIT 1`,
-      [membernumber, transportlinename]
+      [final_barcode_details, final_linename, formattedDate]
     );
+
+    const insertValues = [
+      final_linename,                  // 1. linename
+      final_transportagent,            // 2. transportagent
+      final_company,                   // 3. company
+      final_leaf_weight_officer,       // 4. leaf_weight_officer
+      final_superviosr,                // 5. superviosr (exact spelling typo from DB)
+      final_barcode_details,           // 6. barcode_details (Member ID)
+      final_name_with_initials,        // 7. name_with_initials
+      final_phone_number,              // 8. phone_number
+      formattedDate,                   // 9. date (strictly YYYY-MM-DD string)
+      final_bag_count,                 // 10. bag_count
+      final_maximum_nomal_leaf_weight, // 11. maximum_nomal_leaf_weight
+      final_total_leaf_weight,         // 12. total_leaf_weight
+      final_actual_nomal_leaf_weight,  // 13. actual_nomal_leaf_weight
+      final_total_gold_leaf_weight,    // 14. total_gold_leaf_weight
+      final_water,                     // 15. water
+      final_morapuwata,                // 16. morapuwata
+      final_thambimata,                // 17. thambimata
+      final_reject,                    // 18. reject
+      final_bag_weight,                // 19. bag_weight (newly confirmed empty bag weight from Station 2)
+      final_green_leaf,                // 20. final_green_leaf_count (Net Normal Leaf)
+      final_gold_leaf,                 // 21. final_gold_leaf_count (Net Gold Leaf)
+      final_real_value                 // 22. real_value
+    ];
 
     if (existingRows.length > 0) {
       // UPDATE existing row
@@ -155,14 +200,20 @@ export const createStation2Record = async (req, res) => {
       await conn.execute(
         `UPDATE finaltransactiondata
          SET
+           linename = ?,
+           transportagent = ?,
+           company = ?,
+           leaf_weight_officer = ?,
+           superviosr = ?,
+           barcode_details = ?,
            name_with_initials = ?,
+           phone_number = ?,
+           date = ?,
            bag_count = ?,
-           box_count = ?,
+           maximum_nomal_leaf_weight = ?,
            total_leaf_weight = ?,
            actual_nomal_leaf_weight = ?,
            total_gold_leaf_weight = ?,
-           maximum_nomal_leaf_weight = ?,
-           real_value = ?,
            water = ?,
            morapuwata = ?,
            thambimata = ?,
@@ -170,45 +221,28 @@ export const createStation2Record = async (req, res) => {
            bag_weight = ?,
            final_green_leaf_count = ?,
            final_gold_leaf_count = ?,
-           superviosr = ?,
-           leaf_weight_officer = ?,
-           date = NOW()
+           real_value = ?
          WHERE Id = ?`,
-        [
-          memberName,
-          Number(bag_count)              || 0,
-          Number(box_count)              || 0,
-          Number(total_weight)           || 0,
-          Number(nomal_leaf_weight)      || 0,
-          Number(gold_leaf_weight)       || 0,
-          Number(nomal_leaf_weight)      || 0,
-          Number(real_weight || total_weight) || 0,
-          Number(wathurata)              || 0,
-          Number(morapuwata)             || 0,
-          Number(thambimata)             || 0,
-          Number(rejected)               || 0,
-          Number(bag_weight)             || 0,
-          final_green_leaf_count,
-          final_gold_leaf_count,
-          supervisor                     || "",
-          leaf_weight_officer            || "",
-          existingId
-        ]
+        [...insertValues, existingId]
       );
     } else {
       // INSERT new row into finaltransactiondata
       await conn.execute(
         `INSERT INTO finaltransactiondata (
+           linename,
+           transportagent,
+           company,
+           leaf_weight_officer,
+           superviosr,
            barcode_details,
            name_with_initials,
-           linename,
+           phone_number,
+           date,
            bag_count,
-           box_count,
+           maximum_nomal_leaf_weight,
            total_leaf_weight,
            actual_nomal_leaf_weight,
            total_gold_leaf_weight,
-           maximum_nomal_leaf_weight,
-           real_value,
            water,
            morapuwata,
            thambimata,
@@ -216,36 +250,13 @@ export const createStation2Record = async (req, res) => {
            bag_weight,
            final_green_leaf_count,
            final_gold_leaf_count,
-           date,
-           superviosr,
-           leaf_weight_officer
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?, ?)`,
-        [
-          membernumber,
-          memberName,
-          transportlinename,
-          Number(bag_count)              || 0,
-          Number(box_count)              || 0,
-          Number(total_weight)           || 0,
-          Number(nomal_leaf_weight)      || 0,
-          Number(gold_leaf_weight)       || 0,
-          Number(nomal_leaf_weight)      || 0,
-          Number(real_weight || total_weight) || 0,
-          Number(wathurata)              || 0,
-          Number(morapuwata)             || 0,
-          Number(thambimata)             || 0,
-          Number(rejected)               || 0,
-          Number(bag_weight)             || 0,
-          final_green_leaf_count,
-          final_gold_leaf_count,
-          supervisor                     || "",
-          leaf_weight_officer            || ""
-        ]
+           real_value
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        insertValues
       );
     }
 
     // B) UPDATE greenleafposts — patch the Station 1 row with final net counts
-    //    Match: membernumber + transportlinename + today's date
     await conn.execute(
       `UPDATE greenleafposts
        SET
@@ -257,27 +268,40 @@ export const createStation2Record = async (req, res) => {
          updated_user            = ?
        WHERE membernumber            = ?
          AND transportlinename       = ?
-         AND DATE(leaf_handover_date) = CURDATE()`,
+         AND DATE(leaf_handover_date) = DATE(?)`,
       [
-        Number(nomal_leaf_weight) || 0,
-        Number(gold_leaf_weight)  || 0,
-        final_green_leaf_count,
-        final_gold_leaf_count,
-        Number(bag_weight)        || 0,
-        updated_user              || "",
-        membernumber,
-        transportlinename,
+        final_actual_nomal_leaf_weight,
+        final_total_gold_leaf_weight,
+        final_green_leaf,
+        final_gold_leaf,
+        final_bag_weight,
+        final_leaf_weight_officer,
+        final_barcode_details,
+        final_linename,
+        formattedDate,
       ]
     );
 
-    // C) Mark poststatus as pending sync — Status = false
-    //    ON DUPLICATE KEY UPDATE handles re-processing the same member/line/day.
-    await conn.execute(
-      `INSERT INTO poststatus (membernumber, transportlinename, date, Status)
-       VALUES (?, ?, CURDATE(), false)
-       ON DUPLICATE KEY UPDATE Status = false`,
-      [membernumber, transportlinename]
-    );
+    // C) Mark poststatus as pending sync — Status = false (safely wrapped in try/catch)
+    try {
+      await conn.execute(
+        `INSERT INTO poststatus (membernumber, transportlinename, date, Status)
+         VALUES (?, ?, CURDATE(), false)
+         ON DUPLICATE KEY UPDATE Status = false`,
+        [final_barcode_details, final_linename]
+      );
+    } catch (postErr) {
+      try {
+        await conn.execute(
+          `INSERT INTO poststatus (barcode_details, transportlinename, date, Status)
+           VALUES (?, ?, CURDATE(), false)
+           ON DUPLICATE KEY UPDATE Status = false`,
+          [final_barcode_details, final_linename]
+        );
+      } catch (postErr2) {
+        console.warn("Could not insert into poststatus queue:", postErr.message, postErr2.message);
+      }
+    }
 
     await conn.commit();
 
@@ -398,7 +422,6 @@ export const getStation2Logs = async (req, res) => {
         COALESCE(m.CustomNameWithInitials, f.name_with_initials) as name_with_initials,
         f.linename as transportlinename,
         f.bag_count,
-        f.box_count,
         f.total_leaf_weight as total_weight,
         COALESCE(f.final_green_leaf_count, f.actual_nomal_leaf_weight) as nomal_leaf_weight,
         COALESCE(f.final_gold_leaf_count, f.total_gold_leaf_weight) as gold_leaf_weight,
@@ -430,13 +453,14 @@ export const getStation2Logs = async (req, res) => {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/station2/lookup/:memberId
-// Query params: line (transportlinename, optional)
+// Query params: line/transportlinename (optional), date (optional)
 // Auto-Fill Deductions & weights from greenleafposts for Station 2
 // ─────────────────────────────────────────────────────────────────────────────
 export const getStation2Lookup = async (req, res) => {
   try {
     const { memberId } = req.params;
-    const { line } = req.query;
+    const targetLine = String(req.query.transportlinename || req.query.line || "").trim();
+    const targetDate = String(req.query.date || "").trim();
 
     if (!memberId) {
       return res.status(400).json({ success: false, message: "Member ID is required." });
@@ -456,47 +480,45 @@ export const getStation2Lookup = async (req, res) => {
       console.warn("Could not fetch member name for lookup:", e.message);
     }
 
-    // 2. Query greenleafposts matching membernumber, transportlinename, today's date, and bag_count > 0
-    let sql = `
+    // 2. Query transactiondata matching barcode_details, linename, today's date, and bag_count > 0
+    const sql = `
       SELECT 
-        g.id,
-        g.leaf_handover_date AS createdAt,
-        g.leaf_handover_date,
-        g.factory,
-        g.transportlinename,
-        g.transportagent,
-        g.leaf_weight_officer,
-        g.supervisor,
-        g.membernumber,
-        g.premembernumber,
-        g.bag_count,
-        g.box_count,
-        g.real_weight,
-        g.total_weight,
-        g.nomal_leaf_weight,
-        g.gold_leaf_weight,
-        g.wathurata,
-        g.morapuwata,
-        g.thambimata,
-        g.rejected,
-        g.bag_weight,
-        g.box_weight,
-        g.final_green_leaf_count,
-        g.final_gold_leaf_count,
+        t.Id AS id,
+        t.date AS createdAt,
+        t.date,
+        t.company,
+        t.linename,
+        t.transportagent,
+        t.leaf_weight_officer,
+        t.superviosr,
+        t.barcode_details,
+        t.name_with_initials,
+        t.phone_number,
+        t.box_count,
+        t.bag_count,
+        t.real_value,
+        t.maximum_nomal_leaf_weight,
+        t.total_leaf_weight,
+        t.actual_nomal_leaf_weight,
+        t.total_gold_leaf_weight,
+        t.water,
+        t.morapuwata,
+        t.thambimata,
+        t.reject,
+        t.box_weight,
+        t.final_green_leaf_count,
+        t.final_gold_leaf_count,
         m.CustomNameWithInitials
-      FROM greenleafposts g
-      LEFT JOIN membersdata m ON g.membernumber = m.CustomMemberNum
-      WHERE g.membernumber = ?
-        AND DATE(g.leaf_handover_date) = CURDATE()
-        AND g.bag_count > 0
-        AND (g.box_count IS NULL OR g.box_count = 0)
+      FROM transactiondata t
+      LEFT JOIN membersdata m ON t.barcode_details = m.CustomMemberNum
+      WHERE t.barcode_details = ?
+        AND (? = '' OR TRIM(t.linename) = TRIM(?))
+        AND (DATE(t.date) = CURDATE() OR (? != '' AND DATE(t.date) = DATE(?)))
+        AND t.bag_count > 0
+        AND (t.box_count IS NULL OR t.box_count = 0)
+      ORDER BY t.Id DESC
     `;
-    const params = [memberId];
-
-    if (line && line.trim() !== "") {
-      sql += " AND g.transportlinename = ?";
-      params.push(line.trim());
-    }
+    const params = [memberId, targetLine, targetLine, targetDate, targetDate];
 
     const [rows] = await pool.execute(sql, params);
 
@@ -504,8 +526,8 @@ export const getStation2Lookup = async (req, res) => {
     let boxOnly = false;
     try {
       const [bRows] = await pool.execute(
-        "SELECT id FROM greenleafposts WHERE membernumber = ? AND DATE(leaf_handover_date) = CURDATE() AND (bag_count IS NULL OR bag_count <= 0) AND box_count > 0",
-        [memberId]
+        "SELECT Id FROM transactiondata WHERE barcode_details = ? AND (? = '' OR TRIM(linename) = TRIM(?)) AND (DATE(date) = CURDATE() OR (? != '' AND DATE(date) = DATE(?))) AND (bag_count IS NULL OR bag_count <= 0) AND box_count > 0",
+        [memberId, targetLine, targetLine, targetDate, targetDate]
       );
       if (bRows.length > 0) boxOnly = true;
     } catch (e) {}
@@ -521,15 +543,46 @@ export const getStation2Lookup = async (req, res) => {
       return res.status(404).json({ success: false, message: "Member not found." });
     }
 
-    const resolvedName = customNameWithInitials || (rows.length > 0 ? rows[0].CustomNameWithInitials : "") || `MEM-${memberId}`;
+    const resolvedName = customNameWithInitials || (rows.length > 0 ? (rows[0].CustomNameWithInitials || rows[0].name_with_initials) : "") || `MEM-${memberId}`;
+
+    // Consolidate/aggregate weights across rows in transactiondata
+    const aggregated = rows.reduce((acc, curr) => ({
+      total_leaf_weight: acc.total_leaf_weight + (Number(curr.total_leaf_weight) || Number(curr.real_value) || 0),
+      total_gold_leaf_weight: acc.total_gold_leaf_weight + (Number(curr.total_gold_leaf_weight) || 0),
+      actual_nomal_leaf_weight: acc.actual_nomal_leaf_weight + (Number(curr.actual_nomal_leaf_weight) || 0),
+      water: acc.water + (Number(curr.water) || 0),
+      morapuwata: acc.morapuwata + (Number(curr.morapuwata) || 0),
+      thambimata: acc.thambimata + (Number(curr.thambimata) || 0),
+      reject: acc.reject + (Number(curr.reject) || 0),
+      bag_count: acc.bag_count + (Number(curr.bag_count) || 0),
+    }), {
+      total_leaf_weight: 0,
+      total_gold_leaf_weight: 0,
+      actual_nomal_leaf_weight: 0,
+      water: 0,
+      morapuwata: 0,
+      thambimata: 0,
+      reject: 0,
+      bag_count: 0
+    });
 
     return res.status(200).json({
       success: true,
       data: {
+        barcode_details: memberId,
         membernumber: memberId,
-        CustomNameWithInitials: resolvedName,
         name_with_initials: resolvedName,
-        records: rows
+        CustomNameWithInitials: resolvedName,
+        total_leaf_weight: aggregated.total_leaf_weight,
+        total_gold_leaf_weight: aggregated.total_gold_leaf_weight,
+        actual_nomal_leaf_weight: aggregated.actual_nomal_leaf_weight,
+        water: aggregated.water,
+        morapuwata: aggregated.morapuwata,
+        thambimata: aggregated.thambimata,
+        reject: aggregated.reject,
+        bag_count: aggregated.bag_count,
+        records: rows,
+        record: rows.length > 0 ? rows[0] : null
       }
     });
   } catch (err) {

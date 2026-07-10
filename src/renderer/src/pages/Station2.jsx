@@ -333,15 +333,8 @@ export default function Station2() {
     }));
   };
 
-  const handleMemberIdChange = async (e) => {
-    const id = e.target.value.trim();
-    setMemberDet(prev => ({
-      ...prev,
-      id: id,
-      name: "",
-      error: "",
-    }));
-
+  const fetchMemberData = async (memberIdInput) => {
+    const id = (memberIdInput !== undefined && typeof memberIdInput === "string" ? memberIdInput : memberDet.id || "").trim();
     if (!id) {
       setWeights({
         acceptedO: "",
@@ -363,8 +356,11 @@ export default function Station2() {
     }
 
     try {
+      const targetLine = leftForm.selectedProcess || "";
+      const targetDate = today || new Date().toISOString().split("T")[0];
+
       const lookupRes = await axios.get(
-        `http://localhost:5000/api/station2/lookup/${id}?line=${encodeURIComponent(leftForm.selectedProcess || "")}`
+        `http://localhost:5000/api/station2/lookup/${encodeURIComponent(id)}?line=${encodeURIComponent(targetLine)}&transportlinename=${encodeURIComponent(targetLine)}&date=${encodeURIComponent(targetDate)}`
       );
 
       if (lookupRes.data.success && lookupRes.data.data) {
@@ -374,49 +370,44 @@ export default function Station2() {
 
         setMemberDet(prev => ({
           ...prev,
+          id: id,
           name: fetchedName,
           error: "",
         }));
 
-        const combinedData = lookupRecords.reduce((acc, curr) => ({
-          total_weight: acc.total_weight + (Number(curr.total_weight) || Number(curr.real_weight) || 0),
-          gold_leaf_weight: acc.gold_leaf_weight + (Number(curr.gold_leaf_weight) || 0),
-          nomal_leaf_weight: acc.nomal_leaf_weight + (Number(curr.nomal_leaf_weight) || 0),
-          wathurata: acc.wathurata + (Number(curr.wathurata) || 0),
-          morapuwata: acc.morapuwata + (Number(curr.morapuwata) || 0),
-          thambimata: acc.thambimata + (Number(curr.thambimata) || 0),
-          rejected: acc.rejected + (Number(curr.rejected) || 0),
-          subTotal: acc.subTotal + (Number(curr.subTotal) || 0),
-          bag_count: acc.bag_count + (Number(curr.bag_count) || 0),
-        }),
-          { total_weight: 0, gold_leaf_weight: 0, nomal_leaf_weight: 0, wathurata: 0, morapuwata: 0, thambimata: 0, rejected: 0, subTotal: 0, bag_count: 0 });
+        const totalWeight = Number(memberData.total_leaf_weight ?? memberData.total_weight ?? memberData.real_weight ?? 0);
+        const goldWeight = Number(memberData.total_gold_leaf_weight ?? memberData.gold_leaf_weight ?? 0);
+        const normalWeight = Number(memberData.actual_nomal_leaf_weight ?? memberData.nomal_leaf_weight) || Math.max(0, totalWeight - goldWeight);
+        const waterVal = Number(memberData.water ?? memberData.wathurata ?? 0);
+        const moraVal = Number(memberData.morapuwata ?? 0);
+        const wetVal = Number(memberData.thambimata ?? 0);
+        const rejectedVal = Number(memberData.reject ?? memberData.rejected ?? 0);
+        const bagCountVal = Number(memberData.bag_count ?? 0);
 
-        const normalLeaf = combinedData.nomal_leaf_weight || Math.max(0, combinedData.total_weight - combinedData.gold_leaf_weight);
-
-        const fetchedWater = combinedData.wathurata > 0 ? combinedData.wathurata.toString() : "";
-        const fetchedMora = combinedData.morapuwata > 0 ? combinedData.morapuwata.toString() : "";
-        const fetchedWet = combinedData.thambimata > 0 ? combinedData.thambimata.toString() : "";
-        const fetchedRejected = combinedData.rejected > 0 ? combinedData.rejected.toString() : "";
-        const totalFetchedDeductions = (combinedData.wathurata || 0) + (combinedData.morapuwata || 0) + (combinedData.thambimata || 0) + (combinedData.rejected || 0);
+        const fetchedWater = waterVal > 0 ? waterVal.toString() : "";
+        const fetchedMora = moraVal > 0 ? moraVal.toString() : "";
+        const fetchedWet = wetVal > 0 ? wetVal.toString() : "";
+        const fetchedRejected = rejectedVal > 0 ? rejectedVal.toString() : "";
+        const totalFetchedDeductions = waterVal + moraVal + wetVal + rejectedVal;
 
         setWeights(prev => ({
           ...prev,
-          acceptedO: combinedData.total_weight.toString(),
-          goldO: combinedData.gold_leaf_weight.toString(),
-          normalO: normalLeaf.toString(),
-          accepted: combinedData.total_weight.toString(),
-          gold: combinedData.gold_leaf_weight.toString(),
-          normal: normalLeaf.toString(),
+          acceptedO: totalWeight > 0 ? totalWeight.toString() : "",
+          goldO: goldWeight > 0 ? goldWeight.toString() : "",
+          normalO: normalWeight > 0 ? normalWeight.toString() : "",
+          accepted: totalWeight > 0 ? totalWeight.toString() : "",
+          gold: goldWeight > 0 ? goldWeight.toString() : "",
+          normal: normalWeight > 0 ? normalWeight.toString() : "",
           water: fetchedWater,
           mora: fetchedMora,
           wet: fetchedWet,
           rejected: fetchedRejected,
-          subTotal: totalFetchedDeductions.toString(),
-          bagCount: combinedData.bag_count.toString(),
-          bagKg: ""
+          subTotal: totalFetchedDeductions > 0 ? totalFetchedDeductions.toString() : "",
+          bagCount: bagCountVal > 0 ? bagCountVal.toString() : "",
+          bagKg: prev.bagKg || ""
         }));
 
-        // Now fetch all records for member summary table asynchronously without blocking input boxes
+        // Fetch all records for member summary table asynchronously
         let records = lookupRecords;
         try {
           const res = await axios.get("http://localhost:5000/api/combinedleaf/");
@@ -430,7 +421,7 @@ export default function Station2() {
         // Fetch previous Station 2 logs from finaltransactiondata
         try {
           const logsRes = await axios.get(
-            `http://localhost:5000/api/station2/logs?memberId=${id}&linename=${encodeURIComponent(leftForm.selectedProcess || "")}&date=${today}`
+            `http://localhost:5000/api/station2/logs?memberId=${encodeURIComponent(id)}&linename=${encodeURIComponent(targetLine)}&date=${encodeURIComponent(targetDate)}`
           );
           if (logsRes.data.success && logsRes.data.data) {
             setMemberRecords(logsRes.data.data);
@@ -445,9 +436,9 @@ export default function Station2() {
         const allBagMembers = records.filter(
           (item) =>
             (!leftForm.selectedProcess || item.transportlinename === leftForm.selectedProcess) &&
-            item.createdAt.split("T")[0] === today &&
+            (item.createdAt || item.leaf_handover_date || "").split("T")[0] === targetDate &&
             item.bag_count > 0 &&
-            item.box_count === 0
+            (!item.box_count || item.box_count === 0)
         );
 
         const combinedByMemberMap = {};
@@ -484,13 +475,13 @@ export default function Station2() {
           combinedByMemberMap[String(id)] = {
             membernumber: String(id),
             name: fetchedName,
-            bag_count: combinedData.bag_count,
-            remaining_bag_count: combinedData.bag_count,
-            total_weight: combinedData.total_weight,
-            accepted_weight: combinedData.total_weight,
-            net_weight: (Number(combinedData.nomal_leaf_weight) || 0) + (Number(combinedData.gold_leaf_weight) || 0),
-            gold_leaf_weight: combinedData.gold_leaf_weight,
-            nomal_leaf_weight: combinedData.nomal_leaf_weight,
+            bag_count: bagCountVal,
+            remaining_bag_count: bagCountVal,
+            total_weight: totalWeight,
+            accepted_weight: totalWeight,
+            net_weight: normalWeight + goldWeight,
+            gold_leaf_weight: goldWeight,
+            nomal_leaf_weight: normalWeight,
           };
         } else {
           combinedByMemberMap[String(id)].name = fetchedName;
@@ -519,6 +510,38 @@ export default function Station2() {
       }));
       setMemberRecords([]);
     }
+  };
+
+  const handleMemberIdChange = (e) => {
+    const id = e.target.value.trim();
+    setMemberDet(prev => ({
+      ...prev,
+      id: id,
+      name: id ? prev.name : "",
+      error: "",
+    }));
+
+    if (!id) {
+      setWeights({
+        acceptedO: "",
+        goldO: "",
+        normalO: "",
+        accepted: "",
+        gold: "",
+        normal: "",
+        water: "",
+        mora: "",
+        wet: "",
+        rejected: "",
+        subTotal: "",
+        bagCount: "",
+        bagKg: "",
+      });
+      setMemberRecords([]);
+      return;
+    }
+
+    fetchMemberData(id);
   };
 
   const handleMiddleChange = (field, value) => {
@@ -556,7 +579,15 @@ export default function Station2() {
       return;
     }
 
-    const addedBagKg = parseInt(weights.bagKg) || 0;
+    const addedBagKg = Number(weights.bagKg || 0);
+    const waterVal = Number(weights.water || 0);
+    const moraVal = Number(weights.mora || 0);
+    const thambiVal = Number(weights.wet || 0);
+    const rejectVal = Number(weights.rejected || 0);
+
+    // Directly use the already-correct state value for normal leaf:
+    const finalNet = Number(weights.normal || 0);
+
     const record = {
       leaf_handover_date: new Date().toISOString(),
       createdAt: new Date().toISOString(),
@@ -567,21 +598,24 @@ export default function Station2() {
       supervisor: leftForm.selectedOperator,
       membernumber: memberDet.id,
       premembernumber: memberDet.previousId || "",
-      bag_count: parseInt(weights.bagCount) || 0,
+      bag_count: Number(weights.bagCount || 0),
       box_count: 0,
-      real_weight: Number(weights.acceptedO) || Number(weights.accepted) || 0,
-      total_weight: Number(weights.acceptedO) || Number(weights.accepted) || 0,
-      nomal_leaf_weight: Number(weights.normalO) || Number(weights.normal) || 0,
-      gold_leaf_weight: Number(weights.goldO) || Number(weights.gold) || 0,
-      wathurata: parseInt(weights.water) || 0,
-      morapuwata: parseInt(weights.mora) || 0,
-      thambimata: parseInt(weights.wet) || 0,
-      rejected: parseInt(weights.rejected) || 0,
+      real_weight: Number(weights.acceptedO || weights.accepted || 0),
+      total_weight: Number(weights.acceptedO || weights.accepted || 0),
+      nomal_leaf_weight: finalNet,
+      normalLeaf: finalNet,
+      normal: finalNet,
+      net_weight: finalNet,
+      gold_leaf_weight: Number(weights.goldO || weights.gold || 0),
+      wathurata: waterVal,
+      morapuwata: moraVal,
+      thambimata: thambiVal,
+      rejected: rejectVal,
       bag_weight: addedBagKg,
       bagKg: addedBagKg,
       box_weight: 0,
-      final_green_leaf_count: parseInt(weights.normal) || 0,
-      final_gold_leaf_count: parseInt(weights.gold) || 0,
+      final_green_leaf_count: finalNet,
+      final_gold_leaf_count: Number(weights.gold || 0),
       updated_user: loggedUser || "", 
     };
 
@@ -625,11 +659,6 @@ export default function Station2() {
         ];
       }
     });
-
-    setWeights((prev) => ({
-      ...prev,
-      bagKg: "",
-    }));
   };
 
   const handleMiddleConfirm = async (weights) => {
@@ -640,32 +669,80 @@ export default function Station2() {
     }
 
     const totalBagKg = memberRecords.length > 0
-      ? memberRecords.reduce((sum, rec) => sum + (parseInt(rec.bagKg || rec.bag_weight) || 0), 0)
-      : (parseInt(weights.bagKg) || 0);
+      ? memberRecords.reduce((sum, rec) => sum + (Number(rec.bagKg || rec.bag_weight) || 0), 0)
+      : (Number(weights.bagKg) || 0);
 
-    // NOTE: final_green_leaf_count and final_gold_leaf_count are intentionally
-    // NOT sent — the backend recomputes them authoritatively via ComputeNetLeafSt2.
+    const totalBagCount = memberRecords.length > 0
+      ? memberRecords.reduce((sum, rec) => sum + (Number(rec.bag_count) || 0), 0)
+      : (Number(weights.bagCount) || 0);
+
+    const totalWater = memberRecords.length > 0
+      ? memberRecords.reduce((sum, rec) => sum + (Number(rec.wathurata || rec.water) || 0), 0)
+      : (Number(weights.water) || 0);
+
+    const totalMora = memberRecords.length > 0
+      ? memberRecords.reduce((sum, rec) => sum + (Number(rec.morapuwata || rec.mora) || 0), 0)
+      : (Number(weights.mora) || 0);
+
+    const totalWet = memberRecords.length > 0
+      ? memberRecords.reduce((sum, rec) => sum + (Number(rec.thambimata || rec.wet) || 0), 0)
+      : (Number(weights.wet) || 0);
+
+    const totalReject = memberRecords.length > 0
+      ? memberRecords.reduce((sum, rec) => sum + (Number(rec.rejected || rec.reject) || 0), 0)
+      : (Number(weights.rejected) || 0);
+
+    const totalAccepted = Number(weights.acceptedO || weights.accepted) || 0;
+    const totalGold = Number(weights.goldO || weights.gold) || 0;
+
+    // If bags were added via handleAdd, the last record holds the authoritative final green leaf after all bags/deductions
+    const totalNetGreen = memberRecords.length > 0
+      ? Number(
+          memberRecords[memberRecords.length - 1].final_green_leaf_count ??
+            memberRecords[memberRecords.length - 1].nomal_leaf_weight ??
+            weights.normal ??
+            0
+        )
+      : Number(weights.normal || 0);
+
     const record = {
-      leaf_handover_date: new Date().toISOString(),
+      leaf_handover_date: new Date().toISOString().split("T")[0],
+      date: new Date().toISOString().split("T")[0],
       factory: leftForm.selectedFactory || "",
-      transportlinename: leftForm.selectedProcess,
+      company: leftForm.selectedFactory || "",
+      transportlinename: leftForm.selectedProcess || "",
+      linename: leftForm.selectedProcess || "",
       transportagent: leftForm.selectedAgent || leftForm.selectedOperator || "",
-      leaf_weight_officer: loggedUser,
-      supervisor: leftForm.selectedOperator,
-      membernumber: memberDet.id,
+      leaf_weight_officer: loggedUser || "",
+      supervisor: leftForm.selectedOperator || "",
+      superviosr: leftForm.selectedOperator || "",
+      membernumber: memberDet.id || "",
       premembernumber: memberDet.previousId || "",
-      bag_count: parseInt(weights.bagCount) || 0,
-      box_count: 0,          // Station 2 only processes bag members (box_count always 0)
-      real_weight: Number(weights.acceptedO) || Number(weights.accepted) || 0,
-      total_weight: Number(weights.acceptedO) || Number(weights.accepted) || 0,
-      nomal_leaf_weight: Number(weights.normalO) || Number(weights.normal) || 0,
-      gold_leaf_weight: Number(weights.goldO) || Number(weights.gold) || 0,
-      wathurata: parseInt(weights.water) || 0,
-      morapuwata: parseInt(weights.mora) || 0,
-      thambimata: parseInt(weights.wet) || 0,
-      rejected: parseInt(weights.rejected) || 0,
-      bag_weight: totalBagKg,
+      barcode_details: memberDet.id || "",
+      name_with_initials: memberDet.name || "",
+      phone_number: memberDet.phone || "",
+      bag_count: totalBagCount || 0,
+      box_count: 0,
+      real_weight: totalAccepted || 0,
+      total_weight: totalAccepted || 0,
+      total_leaf_weight: totalAccepted || 0,
+      real_value: totalAccepted || 0,
+      nomal_leaf_weight: Number(weights.normalO) || totalNetGreen || 0,
+      maximum_nomal_leaf_weight: Number(weights.normalO) || totalNetGreen || 0,
+      actual_nomal_leaf_weight: Number(weights.normalO) || totalNetGreen || 0,
+      gold_leaf_weight: totalGold || 0,
+      total_gold_leaf_weight: totalGold || 0,
+      wathurata: totalWater || 0,
+      water: totalWater || 0,
+      morapuwata: totalMora || 0,
+      thambimata: totalWet || 0,
+      rejected: totalReject || 0,
+      reject: totalReject || 0,
+      bag_weight: totalBagKg || 0,
+      bagKg: totalBagKg || 0,
       box_weight: 0,
+      final_green_leaf_count: totalNetGreen || 0,
+      final_gold_leaf_count: totalGold || 0,
       updated_user: loggedUser || "",
     };
 
@@ -906,6 +983,17 @@ export default function Station2() {
                 type="text"
                 value={memberDet.id}
                 onChange={handleMemberIdChange}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    fetchMemberData(memberDet.id);
+                  }
+                }}
+                onBlur={() => {
+                  if (memberDet.id && memberDet.id.trim() !== "") {
+                    fetchMemberData(memberDet.id);
+                  }
+                }}
                 className="w-40 h-20 border border-gray-400 rounded-xl p-2 text-start text-3xl bg-gray-100 focus:border-green-600 focus:border-2 outline-none "
               />
             </div>
@@ -1079,18 +1167,28 @@ export default function Station2() {
                   </tr>
                 </thead>
                 <tbody>
-                  {memberRecords.map((row, index) => (
-                    <tr
-                      key={index}
-                      className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300 py-1"
-                    >
-                      <td className="py-2">{index + 1}</td>
-                      <td className="py-2">{row.bag_weight ?? row.bagKg ?? 0}</td>
-                      <td className="py-2">{row.total_weight || row.real_weight || 0}</td>
-                      <td className="py-2">{row.gold_leaf_weight || row.gold || 0}</td>
-                      <td className="py-2">{row.nomal_leaf_weight || row.normal || 0}</td>
-                    </tr>
-                  ))}
+                  {memberRecords.map((row, index) => {
+                    const normalLeafValue =
+                      row.final_green_leaf_count ??
+                      row.nomal_leaf_weight ??
+                      row.net_weight ??
+                      row.normalLeaf ??
+                      row.normal ??
+                      0;
+
+                    return (
+                      <tr
+                        key={index}
+                        className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300 py-1"
+                      >
+                        <td className="py-2">{index + 1}</td>
+                        <td className="py-2">{row.bag_weight ?? row.bagKg ?? 0}</td>
+                        <td className="py-2">{row.total_weight || row.real_weight || 0}</td>
+                        <td className="py-2">{row.gold_leaf_weight || row.gold || 0}</td>
+                        <td className="py-2">{normalLeafValue}</td>
+                      </tr>
+                    );
+                  })}
                   {/* add some bottom padding so rows don't hide behind sticky footer */}
                   <tr className="h-12"><td colSpan={6} /></tr>
                 </tbody>
