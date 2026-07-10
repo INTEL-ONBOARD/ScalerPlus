@@ -55,7 +55,7 @@ export default function CustomerScreen() {
               <div className="flex items-center justify-around border-b border-gray-300 py-5">
                 <Circle size={120} className="text-green-500 ml-3" />
                 <div className="flex flex-col items-center justify-center">
-                  <p className="text-9xl font-bold text-black">10.0</p>
+                  <p className="text-9xl font-bold text-black">00.0</p>
                   <p className="text-gray-500 text-3xl font-bold mt-2">සම්පූර්ණ බර(KG)</p>
                 </div>
               </div>
