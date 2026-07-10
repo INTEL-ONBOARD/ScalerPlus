@@ -20,17 +20,16 @@ class MemberService {
 
     async getMemberNameById(id) {
         try {
-            if (typeof id !== "number") {
-                throw new Error("Invalid ID type: Expected a number");
+            if (typeof id !== "number" && typeof id !== "string") {
+                throw new Error("Invalid ID type: Expected a number or string");
             }
 
             const response = await axios.get(`${BACKEND_URL}/${id}`);
-            if (!response) return null;
+            if (!response || !response.data?.success) return null;
             const member = response.data.data;
-            //console.log("Fetched member:", member);
-            return member.nameWithInitials || null;
+            return member?.nameWithInitials || member?.CustomNameWithInitials || member?.Name || null;
         } catch (error) {
-            console.error("Error fetching member by ID:", error);
+            console.error("Error fetching member by ID:", error.message || error);
             return null;
         }
     }
