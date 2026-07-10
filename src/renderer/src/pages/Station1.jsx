@@ -3,8 +3,6 @@ import axios from "axios";
 import ExitHeader from "../components/ExitHeader";
 import Header from "../components/Header";
 import qr from "../assets/qr_icon.png";
-import LineService from "../../../main/services/LineService";
-import MemberService from "../../../main/services/MemberService";
 import CustomAlert from "../components/CustomAlert";
 import { num, handleAcceptedOrGoldChange, handleSubfieldChange } from "../../../main/utils/WeightUtil";
 import { WeightRec } from "../../../main/data/WeightRec";
@@ -12,11 +10,12 @@ import { WeightContext } from "../contexts/WeightContext";
 
 export default function Station1() {
     const [records, setRecords] = useState([]);
+    const [loggedUser, setLoggedUser] = useState("Loading...");
 
     const [leftForm, setLeftForm] = useState({
         selectedOperator: "",
         selectedProcess: "",
-        weight: 52.8,
+        weight: 0.00,
         weightStatus: undefined,
     });
     const [weights, setWeights] = useState({
@@ -66,6 +65,22 @@ export default function Station1() {
         waterRef,
         middleConfirmRef,
     ];
+
+
+    useEffect(() => {
+        try {
+            const storedUser = localStorage.getItem("user");
+            if (storedUser) {
+                const userObj = JSON.parse(storedUser);
+
+                setLoggedUser(userObj.email || "Unknown User");
+            } else {
+                setLoggedUser("No User");
+            }
+        } catch (error) {
+            setLoggedUser("Error");
+        }
+    }, []);
 
     useEffect(() => {
         const eventSource = new EventSource("http://localhost:5000/api/weight/stream");
@@ -128,25 +143,28 @@ export default function Station1() {
     }, [focusIndex]);
 
     useEffect(() => {
-        const fetchSupervisors = async () => {
-            const data = await MemberService.getAllMemberNAmes();
-            if (data.length === 0) {
-                setError("No supervisors found or an error occurred.");
-            }
-            setSupervisors(data);
-        }
+        const fetchDropdownData = async () => {
+            try {
 
-        const fetchLines = async () => {
-            const data = await LineService.getAllLines();
-            if (data.length === 0) {
-                setError("No lines found or an error occurred.");
-            }
-            setLines(data);
-        }
+                const userRes = await axios.get("http://localhost:5000/api/dropdown/users");
+                if (userRes.data.success) {
+                    setSupervisors(userRes.data.data);
+                }
 
-        fetchSupervisors();
-        fetchLines();
+
+                const lineRes = await axios.get("http://localhost:5000/api/dropdown/lines");
+                if (lineRes.data.success) {
+                    setLines(lineRes.data.data);
+                }
+            } catch (err) {
+                setError("Dropdown දත්ත ලබා ගැනීමේ ගැටළුවක්.");
+                console.error(err);
+            }
+        };
+
+        fetchDropdownData();
     }, []);
+    // =========================================================
 
     useEffect(() => {
         const fetchRecords = async () => {
@@ -299,26 +317,33 @@ export default function Station1() {
         }));
 
         if (!id) return;
+
         try {
-            const name = await MemberService.getMemberNameById(Number(id));
-            if (name) {
+
+            const res = await axios.get(`http://localhost:5000/api/members/${id}`);
+
+            if (res.data.success && res.data.data) {
+
                 setMemberDet(prev => ({
                     ...prev,
-                    name: name,
-                }));
-            }
-            else {
-                setMemberDet(prev => ({
-                    ...prev,
-                    error: "Member not found.",
+                    name: res.data.data.CustomNameWithInitials,
                 }));
             }
         } catch (error) {
-            setMemberDet(prev => ({
-                ...prev,
-                error: "Error fetching member data.",
-            }));
+            console.error("Error fetching member data:", error);
 
+
+            if (error.response && error.response.status === 404) {
+                setMemberDet(prev => ({
+                    ...prev,
+                    error: "සාමාජිකයා සොයාගත නොහැක",
+                }));
+            } else {
+                setMemberDet(prev => ({
+                    ...prev,
+                    error: "Error fetching member data.",
+                }));
+            }
         }
     }
 
@@ -423,7 +448,7 @@ export default function Station1() {
             factory: leftForm.selectedFactory || "",
             transportlinename: leftForm.selectedProcess,
             transportagent: leftForm.selectedOperator,
-            leaf_weight_officer: leftForm.selectedOperator,
+            leaf_weight_officer: loggedUser,
             supervisor: leftForm.selectedOperator,
             membernumber: memberDet.id,
             premembernumber: memberDet.previousId || "",
@@ -441,7 +466,7 @@ export default function Station1() {
             box_weight: 0,
             final_green_leaf_count: parseInt(weights.normal) || 0,
             final_gold_leaf_count: parseInt(weights.gold) || 0,
-            updated_user: leftForm.selectedOperator || "",
+            updated_user: loggedUser || "",
         };
         try {
             // --- Send record to backend
@@ -451,10 +476,15 @@ export default function Station1() {
                 setAlertMessage("දළු කිරීම සාර්ථකයි!");
                 setRecordsChanged(prev => !prev);
             } else {
-                console.error("Backend Failier");
+                console.error("Backend Failure");
+                setAlertMessage("දත්ත ඇතුළත් කිරීමට නොහැකි විය.");
+                return;
             }
         } catch (err) {
             console.error("Error saving to backend:", err);
+            const errMsg = err.response?.data?.message || err.message || "Unknown error";
+            setAlertMessage("දත්ත ඇතුළත් කිරීමට නොහැකි විය: " + errMsg);
+            return;
         }
 
         setWeights({
@@ -504,14 +534,22 @@ export default function Station1() {
 
     const today = new Date().toISOString().split("T")[0]; // "YYYY-MM-DD"
 
+
     const filteredRecords = records.filter((r) => {
-        const recordDate = r.createdAt ? r.createdAt.split("T")[0] : null; // use Mongoose's auto timestamp
+
+        const dateString = r.leaf_handover_date || r.createdAt;
+        const recordDate = dateString ? dateString.split("T")[0] : null;
         return recordDate === today;
     });
 
+
     const filteredMemberRecords = records.filter((r) => {
-        const recordDate = r.createdAt ? r.createdAt.split("T")[0] : null;
-        const matchesMember = memberDet.id ? r.membernumber === memberDet.id : false;
+        const dateString = r.leaf_handover_date || r.createdAt;
+        const recordDate = dateString ? dateString.split("T")[0] : null;
+
+
+        const matchesMember = memberDet.id ? String(r.membernumber) === String(memberDet.id) : false;
+
         return matchesMember && recordDate === today;
     });
 
@@ -551,7 +589,8 @@ export default function Station1() {
                             <label className="block text-black text-2xl mb-1">
                                 දළු කිරීම් නිලධාරී
                             </label>
-                            <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 text-xl font-semibold">pos</p>
+
+                            <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 text-xl font-semibold">{loggedUser}</p>
                         </div>
 
                         <div className="px-4">
@@ -559,17 +598,26 @@ export default function Station1() {
                                 අධීක්ෂණය
                             </label>
                             {error && <p className="text-red-600 mt-2">{error}</p>}
-                            <select
-                                name="selectedOperator"
-                                value={leftForm.selectedOperator}
-                                onChange={handleLeftFormChange}
-                                className="w-full border rounded-xl px-2 py-3 text-xl outline-none"
-                            >
-                                <option value=""></option>
-                                {supervisors.map((supervisor, index) => (
-                                    <option key={index} value={supervisor}>{supervisor}</option>
-                                ))}
-                            </select>
+                            <div className="relative w-full">
+                                <select
+                                    name="selectedOperator"
+                                    value={leftForm.selectedOperator}
+                                    onChange={handleLeftFormChange}
+                                    className="w-full border rounded-xl px-2 py-3 text-xl outline-none appearance-none pr-12"
+                                >
+                                    <option value=""></option>
+                                    {supervisors.map((supervisor, index) => (
+                                        <option key={index} value={supervisor}>{supervisor}</option>
+                                    ))}
+                                </select>
+                                <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center">
+                                    <div className="w-8 h-8 bg-[#16a34a] rounded-lg flex items-center justify-center">
+                                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
 
                         </div>
 
@@ -578,28 +626,37 @@ export default function Station1() {
                                 ප්‍රවාහන මාර්ගය
                             </label>
                             {error && <p className="text-red-600 mt-2">{error}</p>}
-                            <select
-                                name="selectedProcess"
-                                value={leftForm.selectedProcess}
-                                onChange={handleLeftFormChange}
-                                className="w-full border rounded-xl px-2 py-3 text-xl outline-none"
-                            >
-                                <option value=""></option>
-                                {lines.map((line) => (
-                                    <option key={line.id} value={line.line_name}>{line.line_name}</option>
-                                ))}
-                            </select>
+                            <div className="relative w-full">
+                                <select
+                                    name="selectedProcess"
+                                    value={leftForm.selectedProcess}
+                                    onChange={handleLeftFormChange}
+                                    className="w-full border rounded-xl px-2 py-3 text-xl outline-none appearance-none pr-12"
+                                >
+                                    <option value=""></option>
+                                    {lines.map((lineName, index) => (
+                                        <option key={index} value={lineName}>{lineName}</option>
+                                    ))}
+                                </select>
+                                <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center">
+                                    <div className="w-8 h-8 bg-[#16a34a] rounded-lg flex items-center justify-center">
+                                        <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
                     <div className="flex flex-col w-full border-2 border-green-500 rounded-2xl pt-20 p-6 b-6">
-                        <div className="flex flex-row items-end justify-start gap-2 mr-6">
-                            <p className="text-8xl font-bold text-black">{leftForm.weight.toFixed(1)}</p>
-                            <p className="text-4xl font-bold text-gray-500">KG</p>
+                        <div className="flex flex-row items-end justify-center gap-2 mr-6">
+                            <p className="text-6xl font-bold text-black">{leftForm.weight.toFixed(2)}</p>
+                            <p className="text-3xl font-bold text-gray-500">KG</p>
                         </div>
 
                         <p
-                            className={`text-7xl font-bold mt-1 ${leftForm.weightStatus ? "text-[#008000]" : "text-red-600"
+                            className={`text-5xl font-bold mt-1 flex items-center justify-center ${leftForm.weightStatus ? "text-[#008000]" : "text-red-600"
                                 }`}
                         >
                             {leftForm.weightStatus ? "සමබරයි" : "අසමබරයි"}
@@ -617,7 +674,7 @@ export default function Station1() {
                     </div>
                 </div>
 
-                <div className="border ring-1 border-gray-500 rounded-xl p-4 bg-gray-50 mx-3 space-y-4 shadow-sm mb-24 outline-none">
+                <div className="border-2 border-green-500 rounded-xl p-4 bg-gray-50 mx-3 space-y-4 shadow-sm mb-24 outline-none">
                     <div className="flex items-end justify-between gap-3">
                         <div className="flex flex-col">
                             <label className="text-2xl text-black mb-1">සාමාජික අංකය</label>
@@ -799,26 +856,27 @@ export default function Station1() {
                                     {filteredMemberRecords.map((row, index) => (
                                         <tr
                                             key={index}
-                                            className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300 py-1"
+
+                                            className="bg-[#f0f6ff] hover:bg-blue-100 text-blue-600 font-medium shadow-sm transition-colors"
                                         >
-                                            <td className="py-2">{index + 1}</td>
-                                            <td className="py-2">{row.bag_count}</td>
-                                            <td className="py-2">{row.box_count}</td>
-                                            <td className="py-2">{row.gold_leaf_weight}</td>
-                                            <td className="py-2">{row.nomal_leaf_weight}</td>
-                                            <td className="py-2">{row.total_weight}</td>
+
+                                            <td className="py-3 first:rounded-l-lg">{index + 1}</td>
+                                            <td className="py-3">{row.bag_count}</td>
+                                            <td className="py-3">{row.box_count}</td>
+                                            <td className="py-3">{row.gold_leaf_weight}</td>
+                                            <td className="py-3">{row.nomal_leaf_weight}</td>
+                                            <td className="py-3 last:rounded-r-lg">{row.total_weight}</td>
                                         </tr>
                                     ))}
-                                    {/* add some bottom padding so rows don't hide behind sticky footer */}
                                     <tr className="h-12"><td colSpan={6} /></tr>
                                 </tbody>
                             </table>
                         </div>
 
-                        <div className="absolute left-0 right-0 bottom-0 z-30 p-3 rounded-xl">
-                            <table className="w-full text-lg text-center text-blue-600 border-collapse table-fixed shadow-md rounded-lg bg-gray-400 font-bold">
+
+                        <div className="absolute left-0 right-0 bottom-0 z-30 p-3">
+                            <table className="w-full text-lg text-center text-blue-600 border-collapse table-fixed shadow-md rounded-lg bg-gray-300 font-bold overflow-hidden">
                                 <colgroup>
-                                    {/* same widths as above */}
                                     <col style={{ width: "8%" }} />
                                     <col style={{ width: "16%" }} />
                                     <col style={{ width: "16%" }} />
@@ -826,10 +884,9 @@ export default function Station1() {
                                     <col style={{ width: "20%" }} />
                                     <col style={{ width: "20%" }} />
                                 </colgroup>
-
                                 <tbody>
                                     <tr className="py-1">
-                                        <td className="py-2">-</td>
+                                        <td className="py-2 text-sm text-gray-500">මාර්ග තොරතුරු</td>
                                         <td className="py-2">{sumTable1.bag_count}</td>
                                         <td className="py-2">{sumTable1.box_count}</td>
                                         <td className="py-2">{sumTable1.gold_leaf_weight}</td>
@@ -867,14 +924,15 @@ export default function Station1() {
                                     {filteredRecords.map((row, index) => (
                                         <tr
                                             key={index}
-                                            className="bg-gray-100 hover:bg-gray-200 text-blue-600 shadow-md rounded-2xl border border-gray-300 py-1"
+
+                                            className="bg-[#f0f6ff] hover:bg-blue-100 text-blue-600 font-medium shadow-sm transition-colors"
                                         >
-                                            <td className="py-2">{row.membernumber}</td>
-                                            <td className="py-2">{row.bag_count}</td>
-                                            <td className="py-2">{row.box_count}</td>
-                                            <td className="py-2">{row.gold_leaf_weight}</td>
-                                            <td className="py-2">{row.nomal_leaf_weight}</td>
-                                            <td className="py-2">{row.total_weight}</td>
+                                            <td className="py-3 first:rounded-l-lg">{row.membernumber}</td>
+                                            <td className="py-3">{row.bag_count}</td>
+                                            <td className="py-3">{row.box_count}</td>
+                                            <td className="py-3">{row.gold_leaf_weight}</td>
+                                            <td className="py-3">{row.nomal_leaf_weight}</td>
+                                            <td className="py-3 last:rounded-r-lg">{row.total_weight}</td>
                                         </tr>
                                     ))}
                                     <tr className="h-12"><td colSpan={6} /></tr>
@@ -882,21 +940,20 @@ export default function Station1() {
                             </table>
                         </div>
 
-                        <div className="absolute left-0 right-0 bottom-0 z-30 p-3 rounded-xl">
-                            <table className="w-full text-lg text-center text-blue-600 border-collapse table-fixed shadow-md rounded-lg bg-gray-400 font-bold">
+
+                        <div className="absolute left-0 right-0 bottom-0 z-30 p-3">
+                            <table className="w-full text-lg text-center text-blue-700 border-collapse table-fixed shadow-md rounded-lg bg-[#ffcc00] font-bold overflow-hidden">
                                 <colgroup>
-                                    {/* same widths as above */}
-                                    <col style={{ width: "8%" }} />
-                                    <col style={{ width: "16%" }} />
+                                    <col style={{ width: "12%" }} />
+                                    <col style={{ width: "12%" }} />
                                     <col style={{ width: "16%" }} />
                                     <col style={{ width: "20%" }} />
                                     <col style={{ width: "20%" }} />
                                     <col style={{ width: "20%" }} />
                                 </colgroup>
-
                                 <tbody>
                                     <tr className="py-1">
-                                        <td className="py-2">{sumTable2.membernumber}</td>
+                                        <td className="py-2 text-sm text-gray-700">සම්පූර්ණ තොරතුරු</td>
                                         <td className="py-2">{sumTable2.bag_count}</td>
                                         <td className="py-2">{sumTable2.box_count}</td>
                                         <td className="py-2">{sumTable2.gold_leaf_weight}</td>
