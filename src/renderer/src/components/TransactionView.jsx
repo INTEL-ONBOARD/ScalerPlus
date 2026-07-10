@@ -155,73 +155,77 @@ export default function TransactionView() {
       )}
 
       {/* ── Table ── */}
-      <div className="border rounded-xl overflow-auto shadow-sm">
+      <div className="w-full overflow-hidden rounded-xl shadow-sm border border-gray-200">
         <table className="w-full text-sm text-center border-collapse">
-          <thead className="bg-gray-200">
+          <thead className="bg-gray-200 text-gray-700 text-sm font-bold">
             <tr>
-              <th className="p-3 border">Member</th>
-              <th className="p-3 border">Name</th>
-              <th className="p-3 border">Line</th>
-              <th className="p-3 border">Boxes(n)</th>
-              <th className="p-3 border">Bags(n)</th>
-              <th className="p-3 border">Gold</th>
-              <th className="p-3 border">Normal</th>
-              <th className="p-3 border">Total</th>
-              <th className="p-3 border">Watered</th>
-              <th className="p-3 border">Matured</th>
-              <th className="p-3 border">Rotten</th>
-              <th className="p-3 border">Rejected</th>
-              <th className="p-3 border">Status</th>
+              <th className="py-3 px-4">Member</th>
+              <th className="py-3 px-4">Name</th>
+              <th className="py-3 px-4">Line</th>
+              <th className="py-3 px-4">Boxes(n)</th>
+              <th className="py-3 px-4">Bags(n)</th>
+              <th className="py-3 px-4">Gold</th>
+              <th className="py-3 px-4">Normal</th>
+              <th className="py-3 px-4">Total</th>
+              <th className="py-3 px-4">Watered</th>
+              <th className="py-3 px-4">Matured</th>
+              <th className="py-3 px-4">Rotten</th>
+              <th className="py-3 px-4">Rejected</th>
+              <th className="py-3 px-4">Status</th>
             </tr>
           </thead>
 
           <tbody>
             {loading ? (
-              <tr className="h-40">
+              <tr className="h-40 bg-white">
                 <td colSpan="13" className="text-gray-400">Loading…</td>
               </tr>
             ) : rows.length === 0 ? (
-              <tr className="h-40">
+              <tr className="h-40 bg-white">
                 <td colSpan="13" className="text-gray-400">
                   {searched ? "No records found for the selected filters." : "No data available"}
                 </td>
               </tr>
             ) : (
               rows.map((row) => (
-                <tr key={row.id} className="odd:bg-white even:bg-gray-50 hover:bg-green-50 transition-colors">
-                  <td className="p-2 border">{row.member}</td>
-                  <td className="p-2 border text-left">{row.name}</td>
-                  <td className="p-2 border">{row.line}</td>
-                  <td className="p-2 border text-blue-700 font-medium">{row.boxes}</td>
-                  <td className="p-2 border text-blue-700 font-medium">{row.bags}</td>
-                  <td className="p-2 border text-blue-700 font-medium">{row.gold}</td>
-                  <td className="p-2 border text-blue-700 font-medium">{row.normal}</td>
-                  <td className="p-2 border text-blue-700 font-bold">{row.total}</td>
-                  <td className="p-2 border text-red-600">{row.watered}</td>
-                  <td className="p-2 border text-red-600">{row.matured}</td>
-                  <td className="p-2 border text-red-600">{row.rotten}</td>
-                  <td className="p-2 border text-red-600">{row.rejected}</td>
-                  <td className="p-2 border">
-                    <span className="px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-700">Done</span>
+                <tr key={row.id} className="bg-orange-50 border-b border-orange-100 text-sm text-gray-800 hover:bg-orange-100 transition-colors">
+                  <td className="py-3 px-4">{row.member}</td>
+                  <td className="py-3 px-4 text-left">{row.name}</td>
+                  <td className="py-3 px-4">{row.line}</td>
+                  <td className="py-3 px-4">{row.boxes}</td>
+                  <td className="py-3 px-4">{row.bags}</td>
+                  <td className="py-3 px-4">{row.gold}</td>
+                  <td className="py-3 px-4">{row.normal}</td>
+                  <td className="py-3 px-4 font-semibold">{row.total}</td>
+                  <td className="py-3 px-4">{row.watered}</td>
+                  <td className="py-3 px-4">{row.matured}</td>
+                  <td className="py-3 px-4">{row.rotten}</td>
+                  <td className="py-3 px-4">{row.rejected}</td>
+                  <td className="py-3 px-4">
+                    {row.status === "Pending" ? (
+                      <span className="bg-orange-500 text-white px-3 py-1 rounded-md text-xs font-semibold">Pending</span>
+                    ) : (
+                      <span className="bg-green-500 text-white px-3 py-1 rounded-md text-xs font-semibold">{row.status || "Done"}</span>
+                    )}
                   </td>
                 </tr>
               ))
             )}
           </tbody>
 
-          <tfoot className="bg-gray-200 font-bold sticky bottom-0">
-            <tr>
-              <td className="p-3 border" colSpan="3">Total: {rows.length}</td>
-              <td className="p-3 border text-blue-600">{totals.boxes}</td>
-              <td className="p-3 border text-blue-600">{totals.bags}</td>
-              <td className="p-3 border text-blue-600">{totals.gold}</td>
-              <td className="p-3 border text-blue-600">{totals.normal}</td>
-              <td className="p-3 border text-blue-600">{totals.total}</td>
-              <td className="p-3 border text-red-600">{totals.watered}</td>
-              <td className="p-3 border text-red-600">{totals.matured}</td>
-              <td className="p-3 border text-red-600">{totals.rotten}</td>
-              <td className="p-3 border text-red-600">{totals.rejected}</td>
-              <td className="p-3 border"></td>
+          <tfoot className="sticky bottom-0">
+            <tr className="bg-gray-300 font-bold text-sm">
+              <td className="py-3 px-4 text-gray-800 text-left" colSpan="3">Total: {rows.length}</td>
+              <td className="py-3 px-4 text-blue-600">{totals.boxes}</td>
+              <td className="py-3 px-4 text-blue-600">{totals.bags}</td>
+              <td className="py-3 px-4 text-blue-600">{totals.gold}</td>
+              <td className="py-3 px-4 text-blue-600">{totals.normal}</td>
+              <td className="py-3 px-4 text-blue-600">{totals.total}</td>
+              <td className="py-3 px-4 text-blue-600">{totals.watered}</td>
+              <td className="py-3 px-4 text-blue-600">{totals.matured}</td>
+              <td className="py-3 px-4 text-blue-600">{totals.rotten}</td>
+              <td className="py-3 px-4 text-blue-600">{totals.rejected}</td>
+              <td className="py-3 px-4"></td>
             </tr>
           </tfoot>
         </table>

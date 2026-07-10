@@ -10,15 +10,15 @@ import { WeightContext } from "../contexts/WeightContext";
 
 export default function Station2() {
   const [records, setRecords] = useState([]);
-  
- 
+
+
   const [loggedUser, setLoggedUser] = useState("Loading...");
 
   const [leftForm, setLeftForm] = useState({
     selectedOperator: "",
     selectedProcess: "",
     selectedAgent: "",
-    weight: 0.00, 
+    weight: 0.00,
     weightStatus: true,
   });
 
@@ -73,19 +73,19 @@ export default function Station2() {
     memberIdRef,
   ];
 
-  
+
   useEffect(() => {
-      try {
-          const storedUser = localStorage.getItem("user");
-          if (storedUser) {
-              const userObj = JSON.parse(storedUser);
-              setLoggedUser(userObj.email || "Unknown User");
-          } else {
-              setLoggedUser("No User");
-          }
-      } catch (error) {
-          setLoggedUser("Error");
+    try {
+      const storedUser = localStorage.getItem("user");
+      if (storedUser) {
+        const userObj = JSON.parse(storedUser);
+        setLoggedUser(userObj.email || "Unknown User");
+      } else {
+        setLoggedUser("No User");
       }
+    } catch (error) {
+      setLoggedUser("Error");
+    }
   }, []);
 
   useEffect(() => {
@@ -147,37 +147,37 @@ export default function Station2() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [focusIndex]);
 
-  
+
   useEffect(() => {
     const fetchDropdownData = async () => {
-        try {
-            const userRes = await axios.get("http://localhost:5000/api/dropdown/users");
-            if (userRes.data.success) {
-                setSupervisors(userRes.data.data);
-            }
-
-            let linesData = [];
-            try {
-              const lineDetailsRes = await axios.get("http://localhost:5000/api/dropdown/lines-details");
-              if (lineDetailsRes.data.success) {
-                linesData = lineDetailsRes.data.data;
-              }
-            } catch (e) {
-              const lineRes = await axios.get("http://localhost:5000/api/dropdown/lines");
-              if (lineRes.data.success) {
-                linesData = lineRes.data.data;
-              }
-            }
-            setLines(linesData);
-        } catch (err) {
-            setError("Dropdown දත්ත ලබා ගැනීමේ ගැටළුවක්.");
-            console.error(err);
+      try {
+        const userRes = await axios.get("http://localhost:5000/api/dropdown/users");
+        if (userRes.data.success) {
+          setSupervisors(userRes.data.data);
         }
+
+        let linesData = [];
+        try {
+          const lineDetailsRes = await axios.get("http://localhost:5000/api/dropdown/lines-details");
+          if (lineDetailsRes.data.success) {
+            linesData = lineDetailsRes.data.data;
+          }
+        } catch (e) {
+          const lineRes = await axios.get("http://localhost:5000/api/dropdown/lines");
+          if (lineRes.data.success) {
+            linesData = lineRes.data.data;
+          }
+        }
+        setLines(linesData);
+      } catch (err) {
+        setError("Dropdown දත්ත ලබා ගැනීමේ ගැටළුවක්.");
+        console.error(err);
+      }
     };
 
     fetchDropdownData();
   }, []);
- 
+
   const today = new Date().toISOString().split("T")[0]; // "YYYY-MM-DD"
 
   useEffect(() => {
@@ -594,7 +594,7 @@ export default function Station2() {
       factory: leftForm.selectedFactory || "",
       transportlinename: leftForm.selectedProcess,
       transportagent: leftForm.selectedAgent || leftForm.selectedOperator || "",
-      leaf_weight_officer: loggedUser, 
+      leaf_weight_officer: loggedUser,
       supervisor: leftForm.selectedOperator,
       membernumber: memberDet.id,
       premembernumber: memberDet.previousId || "",
@@ -616,7 +616,7 @@ export default function Station2() {
       box_weight: 0,
       final_green_leaf_count: finalNet,
       final_gold_leaf_count: Number(weights.gold || 0),
-      updated_user: loggedUser || "", 
+      updated_user: loggedUser || "",
     };
 
     setMemberRecords((prev) => [...prev, record]);
@@ -698,11 +698,11 @@ export default function Station2() {
     // If bags were added via handleAdd, the last record holds the authoritative final green leaf after all bags/deductions
     const totalNetGreen = memberRecords.length > 0
       ? Number(
-          memberRecords[memberRecords.length - 1].final_green_leaf_count ??
-            memberRecords[memberRecords.length - 1].nomal_leaf_weight ??
-            weights.normal ??
-            0
-        )
+        memberRecords[memberRecords.length - 1].final_green_leaf_count ??
+        memberRecords[memberRecords.length - 1].nomal_leaf_weight ??
+        weights.normal ??
+        0
+      )
       : Number(weights.normal || 0);
 
     const record = {
@@ -857,7 +857,7 @@ export default function Station2() {
 
 
   const filteredMemberRecords = memberRecords.filter((r) => {
-    const recordDate = r.createdAt ? r.createdAt.split("T")[0] : null; 
+    const recordDate = r.createdAt ? r.createdAt.split("T")[0] : null;
     const matchesMember = memberDet.id ? r.membernumber === memberDet.id : false;
     const matchesLine = leftForm.selectedProcess ? r.transportlinename.includes(leftForm.selectedProcess) : false;
     const matchesToday = recordDate === today;
@@ -897,7 +897,7 @@ export default function Station2() {
               <label className="block text-black text-2xl mb-1">
                 දළු කිරීම් නිලධාරී
               </label>
-              
+
               <p className="w-full rounded mt-2 bg-gray-100 text-blue-500 text-xl font-semibold">{loggedUser}</p>
             </div>
 
@@ -906,17 +906,26 @@ export default function Station2() {
                 අධීක්ෂණය
               </label>
               {error && <p className="text-red-600 mt-2">{error}</p>}
-              <select
-                name="selectedOperator"
-                value={leftForm.selectedOperator}
-                onChange={handleLeftFormChange}
-                className="w-full border rounded-xl px-2 py-3 text-xl outline-none"
-              >
-                <option value=""></option>
-                {supervisors.map((supervisor, index) => (
-                  <option key={index} value={supervisor}>{supervisor}</option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  name="selectedOperator"
+                  value={leftForm.selectedOperator}
+                  onChange={handleLeftFormChange}
+                  className="w-full border rounded-xl px-3 py-3 text-xl outline-none appearance-none pr-12 bg-white"
+                >
+                  <option value=""></option>
+                  {supervisors.map((supervisor, index) => (
+                    <option key={index} value={supervisor}>{supervisor}</option>
+                  ))}
+                </select>
+                <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center">
+                  <div className="w-8 h-8 bg-green-500 rounded-lg flex items-center justify-center">
+                    <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="px-4">
@@ -924,19 +933,28 @@ export default function Station2() {
                 ප්‍රවාහන මාර්ගය
               </label>
               {error && <p className="text-red-600 mt-2">{error}</p>}
-              <select
-                name="selectedProcess"
-                value={leftForm.selectedProcess}
-                onChange={handleLeftFormChange}
-                className="w-full border rounded-xl px-2 py-3 text-xl outline-none"
-              >
-                <option value=""></option>
-                {/* අලුත් Line mapping එක */}
-                {lines.map((item, index) => {
-                  const lineName = typeof item === "string" ? item : item.LineName;
-                  return <option key={index} value={lineName}>{lineName}</option>;
-                })}
-              </select>
+              <div className="relative">
+                <select
+                  name="selectedProcess"
+                  value={leftForm.selectedProcess}
+                  onChange={handleLeftFormChange}
+                  className="w-full border rounded-xl px-3 py-3 text-xl outline-none appearance-none pr-12 bg-white"
+                >
+                  <option value=""></option>
+                  {/* අලුත් Line mapping එක */}
+                  {lines.map((item, index) => {
+                    const lineName = typeof item === "string" ? item : item.LineName;
+                    return <option key={index} value={lineName}>{lineName}</option>;
+                  })}
+                </select>
+                <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center">
+                  <div className="w-8 h-8 bg-green-500 rounded-lg flex items-center justify-center">
+                    <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="px-4 mt-4">
@@ -950,25 +968,27 @@ export default function Station2() {
 
           </div>
 
-          <div className="flex flex-col w-full border-2 border-green-500 rounded-2xl pt-12 p-6 b-6">
-            <div className="flex flex-row items-end justify-start gap-2 mr-6">
-              <p className="text-8xl font-bold text-black">{leftForm.weight.toFixed(2)}</p>
-              <p className="text-4xl font-bold text-gray-500">KG</p>
+          <div className="flex flex-col items-center justify-center text-center flex-1 min-h-[350px] w-full border-2 border-green-500 rounded-2xl p-4 pb-20 mt-4 mb-2">
+            <div className="flex flex-row items-end justify-center gap-2">
+              <p className="text-5xl font-bold text-black">{leftForm.weight.toFixed(2)}</p>
+              <p className="text-2xl font-bold text-gray-500 mb-1">KG</p>
             </div>
 
             <p
-              className={`text-7xl font-bold mt-1 ${leftForm.weightStatus ? "text-[#008000]" : "text-red-600"
-                }`}>{leftForm.weightStatus ? "සමබරයි" : "අසමබරයි"}
+              className={`text-4xl font-bold mt-2 ${leftForm.weightStatus ? "text-[#008000]" : "text-red-600"
+                }`}
+            >
+              {leftForm.weightStatus ? "සමබරයි" : "අසමබරයි"}
             </p>
             <button
               ref={leftConfirmRef}
               onClick={handleLeftConfirm}
               disabled={!weightValidate}
-              className={`font-medium px-4 mx-4 py-2 mt-8 rounded-lg transition text-white text-2xl ${weightValidate
+              className={`font-medium w-full max-w-xs py-2 mt-6 rounded-lg transition text-white text-2xl ${weightValidate
                 ? "bg-green-600 hover:bg-green-700 ring-2 ring-green-500"
                 : "bg-gray-400 ring-2 ring-gray-500 cursor-not-allowed"
-                }`}>
-
+                }`}
+            >
               Confirm
             </button>
           </div>
