@@ -372,12 +372,13 @@ export default function ReportGeneration() {
           </div>
 
           {/* react-calendar */}
-          <div className="flex-1 flex flex-col">
-            <div className="rounded-xl overflow-hidden shadow-sm report-calendar">
+          <div className="flex-1 flex flex-col justify-between">
+            <div className="rounded-xl overflow-hidden shadow-sm report-calendar flex-1 flex flex-col">
               <Calendar
                 onChange={setSelectedDate}
                 value={selectedDate}
                 locale="en-US"
+                className="flex-1 flex flex-col"
               />
             </div>
 
@@ -497,17 +498,35 @@ export default function ReportGeneration() {
 
       {/* calendar style overrides — matches the app's green brand colour */}
       <style>{`
+        .report-calendar {
+          display: flex;
+          flex-direction: column;
+          flex: 1;
+        }
         .report-calendar .react-calendar {
           width: 100%;
           border: none;
           border-radius: 0.75rem;
           overflow: hidden;
           font-family: inherit;
+          display: flex;
+          flex-direction: column;
+          flex: 1;
+          min-height: 380px;
+        }
+        .report-calendar .react-calendar__viewContainer,
+        .report-calendar .react-calendar__month-view,
+        .report-calendar .react-calendar__month-view > div,
+        .report-calendar .react-calendar__month-view > div > div {
+          display: flex;
+          flex-direction: column;
+          flex: 1;
         }
         .report-calendar .react-calendar__navigation {
           background: #38a169;
           margin-bottom: 0;
           height: 48px;
+          flex-shrink: 0;
         }
         .report-calendar .react-calendar__navigation button {
           color: #fff;
@@ -527,27 +546,46 @@ export default function ReportGeneration() {
           font-size: 11px;
           text-transform: uppercase;
           color: #276749;
+          flex-shrink: 0;
+          padding: 6px 0;
+        }
+        .report-calendar .react-calendar__month-view__days {
+          display: grid !important;
+          grid-template-columns: repeat(7, 1fr);
+          flex: 1;
+          align-items: center;
+          justify-items: center;
+          padding: 8px 4px;
         }
         .report-calendar .react-calendar__tile {
-          padding: 8px 4px;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          padding: 0 !important;
           font-size: 13px;
+          width: 36px !important;
+          height: 36px !important;
+          aspect-ratio: 1 / 1 !important;
+          border-radius: 50% !important;
+          margin: auto !important;
+          flex: none !important;
         }
         .report-calendar .react-calendar__tile--now {
-          background: #c6f6d5;
-          border-radius: 50%;
-          color: #276749;
-          font-weight: 700;
+          background: #c6f6d5 !important;
+          border-radius: 50% !important;
+          color: #276749 !important;
+          font-weight: 700 !important;
         }
         .report-calendar .react-calendar__tile--active,
         .report-calendar .react-calendar__tile--active:enabled:hover {
-          background: #e53e3e;
-          border-radius: 50%;
-          color: #fff;
-          font-weight: 700;
+          background: #e53e3e !important;
+          border-radius: 50% !important;
+          color: #fff !important;
+          font-weight: 700 !important;
         }
         .report-calendar .react-calendar__tile:enabled:hover {
-          background: #9ae6b4;
-          border-radius: 50%;
+          background: #9ae6b4 !important;
+          border-radius: 50% !important;
         }
         .report-calendar .react-calendar__month-view__days__day--neighboringMonth {
           color: #cbd5e0;
