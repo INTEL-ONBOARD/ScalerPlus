@@ -2,8 +2,29 @@
 import puppeteer from "puppeteer";
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export const generateReport = async (data) => {
+  let fontBase64 = "";
+  try {
+    const possiblePaths = [
+      path.resolve(__dirname, "../fonts/NotoSansSinhala-Regular.ttf"),
+      path.resolve(process.cwd(), "fonts/NotoSansSinhala-Regular.ttf"),
+      path.resolve("src/backend/fonts/NotoSansSinhala-Regular.ttf"),
+    ];
+    for (const p of possiblePaths) {
+      if (fs.existsSync(p)) {
+        fontBase64 = fs.readFileSync(p).toString("base64");
+        break;
+      }
+    }
+  } catch (err) {
+    console.error("Failed to read font for base64 embedding:", err);
+  }
+
   const html = `
   <html>
     <head>
@@ -11,10 +32,12 @@ export const generateReport = async (data) => {
       <style>
         @font-face {
           font-family: 'NotoSansSinhala';
-          src: url('file://${path.resolve("fonts/NotoSansSinhala-Regular.ttf")}');
+          src: url('data:font/ttf;base64,${fontBase64}') format('truetype');
+          font-weight: normal;
+          font-style: normal;
         }
         body {
-          font-family: 'NotoSansSinhala';
+          font-family: 'NotoSansSinhala', sans-serif;
           font-size: 12px;
           margin: 10px;
         }
