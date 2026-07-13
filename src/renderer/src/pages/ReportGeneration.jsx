@@ -4,6 +4,7 @@ import "react-calendar/dist/Calendar.css";
 import axios from "axios";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import html2canvas from "html2canvas";
 import ExitHeader from "../components/ExitHeader";
 import Header from "../components/Header";
 // Bundled NotoSansSinhala TTF — converted to base64 at build time.
@@ -41,213 +42,256 @@ function genReportIndex() {
 const FONT_FAMILY = "NotoSansSinhala";
 const FONT_FILE = "NotoSansSinhala-Regular.ttf";
 
-/**
- * Register the bundled Sinhala TTF into a jsPDF doc instance and set it as the
- * active font.  Returns the font family name so it can be passed to autoTable.
- *
- * This function is SYNCHRONOUS — the base64 string is already in memory as a
- * static import; no fetch or Promise is needed.
- */
-function applyFont(doc) {
-  // Register the file in the VFS (idempotent — jsPDF silently ignores duplicates)
-  doc.addFileToVFS(FONT_FILE, notoSansSinhalaB64);
-  // Map the VFS file to a named font family
-  doc.addFont(FONT_FILE, FONT_FAMILY, "normal");
-  // Set it as the default font for all subsequent doc.text() calls
-  doc.setFont(FONT_FAMILY);
-  return FONT_FAMILY;
+// ─── DOM-to-PDF generators (Leveraging browser native HarfBuzz text shaping) ───
+
+/** Helper to capture DOM element and convert to multi-page jsPDF */
+async function captureDomToPdf(container, orientation, filename) {
+  document.body.appendChild(container);
+  try {
+    // Allow browser layout engine & font renderer to completely ligate and shape Indic characters
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    const canvas = await html2canvas(container, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: "#ffffff",
+      logging: false,
+    });
+
+    const doc = new jsPDF({ orientation, unit: "mm", format: "a4" });
+    const pdfWidth = doc.internal.pageSize.getWidth();
+    const pdfHeight = doc.internal.pageSize.getHeight();
+    const imgWidth = pdfWidth;
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+    let heightLeft = imgHeight;
+    let position = 0;
+
+    doc.addImage(canvas.toDataURL("image/png"), "PNG", 0, position, imgWidth, imgHeight);
+    heightLeft -= pdfHeight;
+
+    while (heightLeft > 0) {
+      position -= pdfHeight;
+      doc.addPage();
+      doc.addImage(canvas.toDataURL("image/png"), "PNG", 0, position, imgWidth, imgHeight);
+      heightLeft -= pdfHeight;
+    }
+
+    doc.save(filename);
+  } finally {
+    if (document.body.contains(container)) {
+      document.body.removeChild(container);
+    }
+  }
 }
 
-// ─── PDF generators ───────────────────────────────────────────────────────────
-
 /** Daily Report PDF: aggregated per line for a given date */
-function generateDailyPDF(dateStr, rows) {
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-  const font = applyFont(doc);
-
+async function generateDailyPDF(dateStr, rows) {
   const reportIndex = genReportIndex();
 
-  // Title block
-  doc.setFontSize(14);
-  doc.text(
-    "සීමාසහිත මොරවක්කෝරළේ තේ නිපදවන්නන්ගේ සමූපකාර සමිතිය",
-    148,
-    18,
-    { align: "center" }
-  );
-  doc.setFontSize(11);
-  doc.text("සමූපකාර තේ කම්හල", 148, 26, { align: "center" });
-  doc.text("දෛනික වාර්තාව", 148, 34, { align: "center" });
+  const container = document.createElement("div");
+  container.style.cssText = "position: absolute; left: -9999px; top: 0; width: 1123px; background: #ffffff; color: #1e293b; font-family: 'NotoSansSinhalaDOM', sans-serif; padding: 40px; box-sizing: border-box;";
 
-  doc.setFontSize(9);
-  doc.text(`Report Issue Index: ${reportIndex}`, 14, 42);
-  doc.text(`Date Issued: ${dateStr}`, 14, 48);
+  const style = document.createElement("style");
+  style.innerHTML = `
+    @font-face {
+      font-family: 'NotoSansSinhalaDOM';
+      src: url('data:font/ttf;base64,${notoSansSinhalaB64}') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'NotoSansSinhalaDOM';
+      src: url('data:font/ttf;base64,${notoSansSinhalaB64}') format('truetype');
+      font-weight: bold;
+      font-style: normal;
+    }
+    .report-table { border-collapse: collapse; width: 100%; margin-top: 24px; font-size: 13px; }
+    .report-table th, .report-table td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: center; }
+    .report-table th { background-color: #16a34a; color: #ffffff; font-weight: bold; }
+    .report-table tr:nth-child(even) { background-color: #f0fdf4; }
+    .report-table tr.totals-row { font-weight: bold; background-color: #dcfce7; }
+  `;
+  container.appendChild(style);
 
-  // Table data
-  const head = [
-    [
-      "අංකය",
-      "ප්‍රවාහන මාර්ගය",
-      "ගෝනි(n)",
-      "පෙට්ටි(n)",
-      "මුළු බර (KG)",
-      "රන් (KG)",
-      "කොළ (KG)",
-      "වතුරට",
-      "මෝරපුවට",
-      "තැම්බුණු",
-      "ප්‍රතික්ෂේපිත",
-    ],
-  ];
-
-  const body = rows.map((r, i) => [
-    i + 1,
-    r.lineName,
-    r.bags,
-    r.boxes,
-    Number(r.totalKg).toFixed(2),
-    Number(r.gold).toFixed(2),
-    Number(r.green).toFixed(2),
-    Number(r.watered).toFixed(2),
-    Number(r.matured).toFixed(2),
-    Number(r.rotten).toFixed(2),
-    Number(r.rejected).toFixed(2),
-  ]);
-
-  // Totals row
   const sum = (key) => rows.reduce((a, r) => a + Number(r[key] || 0), 0);
-  body.push([
-    "",
-    "එකතුව",
-    sum("bags"),
-    sum("boxes"),
-    sum("totalKg").toFixed(2),
-    sum("gold").toFixed(2),
-    sum("green").toFixed(2),
-    sum("watered").toFixed(2),
-    sum("matured").toFixed(2),
-    sum("rotten").toFixed(2),
-    sum("rejected").toFixed(2),
-  ]);
 
-  autoTable(doc, {
-    startY: 54,
-    head,
-    body,
-    styles: { font, fontSize: 8, halign: "center" },
-    headStyles: { font: font, fontStyle: "normal", fillColor: [56, 161, 105], textColor: 255 },
-    alternateRowStyles: { fillColor: [240, 255, 244] },
-    didParseCell: (data) => {
-      // Bold the totals row
-      if (data.row.index === body.length - 1) {
-        data.cell.styles.fontStyle = "bold";
-      }
-    },
-  });
+  const tableRowsHtml = rows.map((r, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${r.lineName || ""}</td>
+      <td>${r.bags || 0}</td>
+      <td>${r.boxes || 0}</td>
+      <td>${Number(r.totalKg || 0).toFixed(2)}</td>
+      <td>${Number(r.gold || 0).toFixed(2)}</td>
+      <td>${Number(r.green || 0).toFixed(2)}</td>
+      <td>${Number(r.watered || 0).toFixed(2)}</td>
+      <td>${Number(r.matured || 0).toFixed(2)}</td>
+      <td>${Number(r.rotten || 0).toFixed(2)}</td>
+      <td>${Number(r.rejected || 0).toFixed(2)}</td>
+    </tr>
+  `).join("");
 
-  // Signature lines
-  const finalY = doc.lastAutoTable.finalY + 20;
-  doc.setFontSize(9);
-  doc.text("_______________________", 14, finalY + 15);
-  doc.text("_______________________", 110, finalY + 15);
-  doc.text("_______________________", 206, finalY + 15);
-  doc.text("Authorised By (Supervisor)", 14, finalY + 20);
-  doc.text("Authorised By (Leaf Weighing Officer)", 110, finalY + 20);
-  doc.text("Authorised By (Bag Weighing Officer)", 206, finalY + 20);
-
-  doc.save(`Daily-Report-${dateStr}.pdf`);
+  const content = document.createElement("div");
+  content.innerHTML = `
+    <div style="text-align: center; margin-bottom: 20px;">
+      <h1 style="font-size: 22px; margin: 0 0 6px 0; font-weight: bold; color: #0f172a;">සීමාසහිත මොරවක්කෝරළේ තේ නිපදවන්නන්ගේ සමූපකාර සමිතිය</h1>
+      <h2 style="font-size: 17px; margin: 0 0 6px 0; font-weight: normal; color: #334155;">සමූපකාර තේ කම්හල</h2>
+      <h3 style="font-size: 16px; margin: 0; font-weight: bold; color: #16a34a;">දෛනික වාර්තාව</h3>
+    </div>
+    <div style="font-size: 13px; margin-bottom: 15px; color: #475569;">
+      <div>Report Issue Index: <strong>${reportIndex}</strong></div>
+      <div>Date Issued: <strong>${dateStr}</strong></div>
+    </div>
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th>අංකය</th>
+          <th>ප්‍රවාහන මාර්ගය</th>
+          <th>ගෝනි(n)</th>
+          <th>පෙට්ටි(n)</th>
+          <th>මුළු බර (KG)</th>
+          <th>රන් (KG)</th>
+          <th>කොළ (KG)</th>
+          <th>වතුරට</th>
+          <th>මෝරපුවට</th>
+          <th>තැම්බුණු</th>
+          <th>ප්‍රතික්ෂේපිත</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${tableRowsHtml}
+        <tr class="totals-row">
+          <td></td>
+          <td>එකතුව</td>
+          <td>${sum("bags")}</td>
+          <td>${sum("boxes")}</td>
+          <td>${sum("totalKg").toFixed(2)}</td>
+          <td>${sum("gold").toFixed(2)}</td>
+          <td>${sum("green").toFixed(2)}</td>
+          <td>${sum("watered").toFixed(2)}</td>
+          <td>${sum("matured").toFixed(2)}</td>
+          <td>${sum("rotten").toFixed(2)}</td>
+          <td>${sum("rejected").toFixed(2)}</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="display: flex; justify-content: space-between; margin-top: 60px; font-size: 13px; text-align: center;">
+      <div style="width: 30%;">
+        <div style="border-top: 1px solid #475569; padding-top: 6px;">Authorised By (Supervisor)</div>
+      </div>
+      <div style="width: 30%;">
+        <div style="border-top: 1px solid #475569; padding-top: 6px;">Authorised By (Leaf Weighing Officer)</div>
+      </div>
+      <div style="width: 30%;">
+        <div style="border-top: 1px solid #475569; padding-top: 6px;">Authorised By (Bag Weighing Officer)</div>
+      </div>
+    </div>
+  `;
+  container.appendChild(content);
+  await captureDomToPdf(container, "landscape", `Daily-Report-${dateStr}.pdf`);
 }
 
 /** Route Report PDF: per-member detail for a given date + route */
-function generateRoutePDF(dateStr, lineName, rows) {
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-  const font = applyFont(doc);
-
+async function generateRoutePDF(dateStr, lineName, rows) {
   const reportIndex = genReportIndex();
 
-  doc.setFontSize(14);
-  doc.text(
-    "සීමාසහිත මොරවක්කෝරළේ තේ නිපදවන්නන්ගේ සමූපකාර සමිතිය",
-    105,
-    18,
-    { align: "center" }
-  );
-  doc.setFontSize(11);
-  doc.text("සමූපකාර තේ කම්හල", 105, 26, { align: "center" });
-  doc.text(`ප්‍රවාහන මාර්ගය: ${lineName}`, 105, 34, { align: "center" });
+  const container = document.createElement("div");
+  container.style.cssText = "position: absolute; left: -9999px; top: 0; width: 794px; background: #ffffff; color: #1e293b; font-family: 'NotoSansSinhalaDOM', sans-serif; padding: 40px; box-sizing: border-box;";
 
-  doc.setFontSize(9);
-  doc.text(`Report Issue Index: ${reportIndex}`, 14, 42);
-  doc.text(`Date Issued: ${dateStr}`, 14, 48);
+  const style = document.createElement("style");
+  style.innerHTML = `
+    @font-face {
+      font-family: 'NotoSansSinhalaDOM';
+      src: url('data:font/ttf;base64,${notoSansSinhalaB64}') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'NotoSansSinhalaDOM';
+      src: url('data:font/ttf;base64,${notoSansSinhalaB64}') format('truetype');
+      font-weight: bold;
+      font-style: normal;
+    }
+    .report-table { border-collapse: collapse; width: 100%; margin-top: 24px; font-size: 12px; }
+    .report-table th, .report-table td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: center; }
+    .report-table th { background-color: #16a34a; color: #ffffff; font-weight: bold; }
+    .report-table tr:nth-child(even) { background-color: #f0fdf4; }
+    .report-table tr.totals-row { font-weight: bold; background-color: #dcfce7; }
+  `;
+  container.appendChild(style);
 
-  const head = [
-    [
-      "අං.",
-      "සාමාජික අංකය",
-      "නම",
-      "ගෝනි(n)",
-      "මුළු බර(KG)",
-      "රන්(KG)",
-      "කොළ(KG)",
-      "වතුරට",
-      "මෝරපු",
-      "තැම්බු",
-      "ප්‍ර.",
-    ],
-  ];
-
-  const body = rows.map((r) => [
-    r.no,
-    r.memberId,
-    r.memberName,
-    r.bags,
-    Number(r.totalWeight).toFixed(2),
-    Number(r.gold).toFixed(2),
-    Number(r.green).toFixed(2),
-    Number(r.water).toFixed(2),
-    Number(r.matured).toFixed(2),
-    Number(r.rotten).toFixed(2),
-    Number(r.rejected).toFixed(2),
-  ]);
-
-  // Totals row
   const sum = (key) => rows.reduce((a, r) => a + Number(r[key] || 0), 0);
-  body.push([
-    "",
-    "",
-    "එකතුව",
-    sum("bags"),
-    sum("totalWeight").toFixed(2),
-    sum("gold").toFixed(2),
-    sum("green").toFixed(2),
-    sum("water").toFixed(2),
-    sum("matured").toFixed(2),
-    sum("rotten").toFixed(2),
-    sum("rejected").toFixed(2),
-  ]);
 
-  autoTable(doc, {
-    startY: 54,
-    head,
-    body,
-    styles: { font, fontSize: 8, halign: "center" },
-    headStyles: { font: font, fontStyle: "normal", fillColor: [56, 161, 105], textColor: 255 },
-    alternateRowStyles: { fillColor: [240, 255, 244] },
-    didParseCell: (data) => {
-      if (data.row.index === body.length - 1) {
-        data.cell.styles.fontStyle = "bold";
-      }
-    },
-  });
+  const tableRowsHtml = rows.map((r) => `
+    <tr>
+      <td>${r.no || ""}</td>
+      <td>${r.memberId || ""}</td>
+      <td>${r.memberName || ""}</td>
+      <td>${r.bags || 0}</td>
+      <td>${Number(r.totalWeight || 0).toFixed(2)}</td>
+      <td>${Number(r.gold || 0).toFixed(2)}</td>
+      <td>${Number(r.green || 0).toFixed(2)}</td>
+      <td>${Number(r.water || 0).toFixed(2)}</td>
+      <td>${Number(r.matured || 0).toFixed(2)}</td>
+      <td>${Number(r.rotten || 0).toFixed(2)}</td>
+      <td>${Number(r.rejected || 0).toFixed(2)}</td>
+    </tr>
+  `).join("");
 
-  const finalY = doc.lastAutoTable.finalY + 20;
-  doc.setFontSize(9);
-  doc.text("_______________________", 14, finalY + 15);
-  doc.text("_______________________", 100, finalY + 15);
-  doc.text("Authorised By (Supervisor)", 14, finalY + 20);
-  doc.text("Authorised By (Officer)", 100, finalY + 20);
-
-  doc.save(`Route-Report-${lineName}-${dateStr}.pdf`);
+  const content = document.createElement("div");
+  content.innerHTML = `
+    <div style="text-align: center; margin-bottom: 20px;">
+      <h1 style="font-size: 20px; margin: 0 0 6px 0; font-weight: bold; color: #0f172a;">සීමාසහිත මොරවක්කෝරළේ තේ නිපදවන්නන්ගේ සමූපකාර සමිතිය</h1>
+      <h2 style="font-size: 16px; margin: 0 0 6px 0; font-weight: normal; color: #334155;">සමූපකාර තේ කම්හල</h2>
+      <h3 style="font-size: 15px; margin: 0; font-weight: bold; color: #16a34a;">ප්‍රවාහන මාර්ගය: ${lineName}</h3>
+    </div>
+    <div style="font-size: 12px; margin-bottom: 15px; color: #475569;">
+      <div>Report Issue Index: <strong>${reportIndex}</strong></div>
+      <div>Date Issued: <strong>${dateStr}</strong></div>
+    </div>
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th>අං.</th>
+          <th>සාමාජික අංකය</th>
+          <th>නම</th>
+          <th>ගෝනි(n)</th>
+          <th>මුළු බර(KG)</th>
+          <th>රන්(KG)</th>
+          <th>කොළ(KG)</th>
+          <th>වතුරට</th>
+          <th>මෝරපු</th>
+          <th>තැම්බු</th>
+          <th>ප්‍ර.</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${tableRowsHtml}
+        <tr class="totals-row">
+          <td colspan="3">එකතුව</td>
+          <td>${sum("bags")}</td>
+          <td>${sum("totalWeight").toFixed(2)}</td>
+          <td>${sum("gold").toFixed(2)}</td>
+          <td>${sum("green").toFixed(2)}</td>
+          <td>${sum("water").toFixed(2)}</td>
+          <td>${sum("matured").toFixed(2)}</td>
+          <td>${sum("rotten").toFixed(2)}</td>
+          <td>${sum("rejected").toFixed(2)}</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="display: flex; justify-content: space-between; margin-top: 60px; font-size: 12px; text-align: center;">
+      <div style="width: 42%;">
+        <div style="border-top: 1px solid #475569; padding-top: 6px;">Authorised By (Supervisor)</div>
+      </div>
+      <div style="width: 42%;">
+        <div style="border-top: 1px solid #475569; padding-top: 6px;">Authorised By (Officer)</div>
+      </div>
+    </div>
+  `;
+  container.appendChild(content);
+  await captureDomToPdf(container, "portrait", `Route-Report-${lineName}-${dateStr}.pdf`);
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -309,7 +353,7 @@ export default function ReportGeneration() {
         showStatus("⚠️ No data found for " + dateStr);
         return;
       }
-      generateDailyPDF(dateStr, res.data.data);
+      await generateDailyPDF(dateStr, res.data.data);
       showStatus("✅ Daily report saved.");
     } catch (err) {
       showStatus("❌ " + (err.response?.data?.message || err.message));
@@ -333,7 +377,7 @@ export default function ReportGeneration() {
         showStatus(`⚠️ No data for "${selectedRoute}" on ${dateStr}`);
         return;
       }
-      generateRoutePDF(dateStr, selectedRoute, res.data.data);
+      await generateRoutePDF(dateStr, selectedRoute, res.data.data);
       showStatus("✅ Route report saved.");
     } catch (err) {
       showStatus("❌ " + (err.response?.data?.message || err.message));
